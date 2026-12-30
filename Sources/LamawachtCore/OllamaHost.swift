@@ -33,6 +33,7 @@ public struct OllamaHost: Sendable, Equatable {
     public var isLocal: Bool {
         if host == "localhost" || host == "::1" || host.hasPrefix("127.") { return true }
         if host == ProcessInfo.processInfo.hostName.lowercased() { return true }
+        if host == ShareDiscovery.localHostName?.lowercased() { return true }
         return Self.interfaceAddresses().contains(host)
     }
 

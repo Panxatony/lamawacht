@@ -1,10 +1,20 @@
 import Foundation
+import LamawachtCore
 
 enum Format {
     static func bytes(_ value: Int64) -> String { value.formatted(.byteCount(style: .file)) }
     static func memory(_ value: Int64) -> String { value.formatted(.byteCount(style: .memory)) }
     static func percent(_ value: Double) -> String { value.formatted(.percent.precision(.fractionLength(0))) }
     static func watts(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(1))) + " W" }
+
+    static func rate(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(0))) + " Token/s"
+    }
+
+    static func tokens(_ usage: TokenUsage) -> String {
+        let rate = usage.outputRate.map { " · \(Format.rate($0))" } ?? ""
+        return "\(usage.input.formatted()) ein · \(usage.output.formatted()) aus\(rate)"
+    }
 
     static func duration(_ seconds: TimeInterval) -> String {
         switch seconds {

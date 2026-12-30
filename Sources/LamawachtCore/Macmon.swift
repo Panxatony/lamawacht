@@ -1,7 +1,7 @@
 import Foundation
 
 /// Leistungswerte aus `macmon pipe`. Dafür gibt es keine öffentliche macOS-Schnittstelle.
-public struct PowerMetrics: Decodable, Sendable, Equatable {
+public struct PowerMetrics: Codable, Sendable, Equatable {
     public let gpuWatts: Double?
     /// Leistung des gesamten Chips.
     public let chipWatts: Double?
@@ -18,6 +18,12 @@ public struct PowerMetrics: Decodable, Sendable, Equatable {
         // `all_power` heißt der Wert in macmon vor 0.12.
         chipWatts = try c.decodeIfPresent(Double.self, forKey: .chipPower)
             ?? c.decodeIfPresent(Double.self, forKey: .allPower)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeIfPresent(gpuWatts, forKey: .gpuPower)
+        try c.encodeIfPresent(chipWatts, forKey: .chipPower)
     }
 }
 

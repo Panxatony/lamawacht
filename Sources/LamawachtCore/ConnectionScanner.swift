@@ -1,7 +1,7 @@
 import Foundation
 
 /// Eine bestehende TCP-Verbindung eines Clients zu Ollama.
-public struct ClientConnection: Sendable, Equatable, Identifiable {
+public struct ClientConnection: Codable, Sendable, Equatable, Identifiable {
     public let ip: String
     public let port: Int
     /// Programmname; nur bei Clients auf diesem Mac bekannt.

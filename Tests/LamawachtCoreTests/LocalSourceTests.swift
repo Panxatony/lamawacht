@@ -32,6 +32,16 @@ private let chat = #"[GIN] 2026/12/30 - 20:09:45 | 200 |   17.21s | 192.0.2.20 |
         #expect(!String(describing: parser).contains("geheim"))
     }
 
+    @Test func pollsDoNotPushOutRequests() {
+        var parser = LogParser()
+        let poll = chat.replacing("POST     \"/api/chat\"", with: "GET      \"/api/ps\"")
+        let newestFirst = Array(parser.consume(Data((chat + chat + String(repeating: poll, count: 500)).utf8)).reversed())
+        let kept = newestFirst.trimmed(requests: 200, polls: 50)
+        #expect(kept.filter { !$0.isStatusPoll }.count == 2)
+        #expect(kept.filter(\.isStatusPoll).count == 50)
+        #expect(kept.first?.id == 502)
+    }
+
     @Test func tracksSlotsAcrossChunks() {
         var parser = LogParser()
         let bytes = Data((launch + release).utf8)
@@ -64,6 +74,68 @@ private let chat = #"[GIN] 2026/12/30 - 20:09:45 | 200 |   17.21s | 192.0.2.20 |
 
         try Data((chat + chat).utf8).write(to: url, options: .atomic)
         #expect(await tailer.poll()?.entries.count == 2)
+    }
+}
+
+@Suite struct TokenTests {
+    private func start(_ slot: Int, _ task: Int) -> String {
+        "slot launch_slot_: id  \(slot) | task \(task) | processing task, is_child = 0\n"
+    }
+
+    /// Zeilen im Format von llama-server (Ollama 0.40.24).
+    private func finish(_ slot: Int, _ task: Int, output: Int = 300) -> String {
+        """
+        slot   operator(): id  \(slot) | task \(task) | new prompt, n_ctx_slot = 4096, n_keep = 4, task.n_tokens = 20
+        slot print_timing: id  \(slot) | task \(task) | prompt eval time =      55.35 ms /     1 tokens (   55.35 ms per token,    18.07 tokens per second)
+        slot print_timing: id  \(slot) | task \(task) |        eval time =   12000.00 ms /   \(output) tokens (   40.20 ms per token,    24.88 tokens per second)
+        slot print_timing: id  \(slot) | task \(task) |       total time =   12055.35 ms /   301 tokens
+        slot      release: id  \(slot) | task \(task) | stop processing: n_tokens = 319, truncated = 0
+
+        """
+    }
+
+    private func tokens(_ log: String) -> [TokenUsage?] {
+        var parser = LogParser()
+        return parser.consume(Data(log.utf8)).map(\.tokens)
+    }
+
+    @Test func assignsTokensToRequest() throws {
+        let usage = try #require(tokens(start(0, 1) + finish(0, 1) + chat).first ?? nil)
+        #expect(usage == TokenUsage(input: 20, evaluated: 1, output: 300, outputRate: 25))
+        #expect(usage.cached == 19)
+    }
+
+    /// Echte Zeilen einer langen Anfrage (Ollama 0.40.24), nur Zahlen.
+    @Test func followsProgress() {
+        var parser = LogParser()
+        func feed(_ line: String) -> [RequestProgress.Phase] {
+            _ = parser.consume(Data((line + "\n").utf8))
+            return parser.progress.map(\.phase)
+        }
+        #expect(feed("slot launch_slot_: id  0 | task 7 | processing task, is_child = 0") == [.prompt(fraction: nil, rate: nil)])
+        #expect(feed("slot print_timing: id  0 | task 7 | prompt processing, n_tokens =   2560, progress = 0.34, t =   3.92 s / 653.06 tokens per second") == [.prompt(fraction: 0.34, rate: 653.06)])
+        #expect(feed("slot init_sampler: id  0 | task 7 | init sampler, took 0.53 ms, tokens: text = 7547, total = 7547") == [.output(tokens: nil, rate: nil)])
+        #expect(feed("slot print_timing: id  0 | task 7 | n_gen =    164, tg =  21.51 t/s, tg_3s =  21.28 t/s") == [.output(tokens: 164, rate: 21.51)])
+        #expect(feed("slot      release: id  0 | task 7 | stop processing: n_tokens = 319, truncated = 0").isEmpty)
+    }
+
+    @Test func otherRequestsDoNotTakeTokens() {
+        let poll = chat.replacing("/api/chat", with: "/api/show")
+        #expect(tokens(start(0, 1) + finish(0, 1) + poll + chat).map { $0 != nil } == [false, true])
+    }
+
+    @Test func ambiguousOverlapShowsNothing() {
+        #expect(tokens(start(0, 1) + start(1, 2) + finish(0, 1) + finish(1, 2) + chat + chat) == [nil, nil])
+    }
+
+    @Test func clearOverlapIsAssigned() {
+        let log = start(0, 1) + start(1, 2) + finish(0, 1, output: 100) + chat + finish(1, 2, output: 200) + chat
+        #expect(tokens(log).map { $0?.output } == [100, 200])
+    }
+
+    @Test func leftoversAndImplausibleTimesAreDropped() {
+        #expect(tokens(start(0, 1) + finish(0, 1) + start(0, 2) + "slot      release: id  0 | task 2 | stop processing: n_tokens = 1, truncated = 0\n" + chat) == [nil])
+        #expect(tokens(start(0, 1) + finish(0, 1) + chat.replacing("17.21s", with: "2.5s")) == [nil])
     }
 }
 

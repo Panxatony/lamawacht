@@ -2,7 +2,7 @@ import Foundation
 import IOKit
 
 /// GPU-Auslastung und Arbeitsspeicher dieses Macs, ohne root und ohne Zusatzprogramme.
-public struct SystemMetrics: Sendable, Equatable {
+public struct SystemMetrics: Codable, Sendable, Equatable {
     /// GPU-Auslastung (0…1), falls der Treiber sie meldet.
     public let gpuUsage: Double?
     public let ramUsed: Int64?

@@ -5,6 +5,7 @@ public actor LogTailer {
     public struct Update: Sendable {
         public let entries: [RequestEntry]
         public let isGenerating: Bool
+        public let progress: [RequestProgress]
     }
 
     public static let defaultPath = "/opt/homebrew/var/log/ollama.log"
@@ -59,7 +60,7 @@ public actor LogTailer {
                 return nil
             }
         }
-        return Update(entries: entries, isGenerating: parser.isGenerating)
+        return Update(entries: entries, isGenerating: parser.isGenerating, progress: parser.progress)
     }
 
     /// Ohne geladenes Modell kann nichts mehr rechnen (z. B. nach einem Absturz des Runners).

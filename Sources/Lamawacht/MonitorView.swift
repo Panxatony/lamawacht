@@ -15,15 +15,14 @@ struct MonitorView: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    if store.isReachable, !store.progress.isEmpty { runningRequests }
                     if let system = store.system { hardware(system) }
                     runningModels
-                    if store.isLocal {
+                    if store.hasDetails {
                         connections
                         requests
                     } else {
-                        Label("Entfernter Server: Verbindungen, Anfragen und Hardware sind nur auf dem Ollama-Mac selbst sichtbar.",
-                              systemImage: "network")
-                            .font(.caption).foregroundStyle(.secondary)
+                        Label(remoteHint, systemImage: "network").font(.caption).foregroundStyle(.secondary)
                     }
                     availableModels
                 }
@@ -45,7 +44,7 @@ struct MonitorView: View {
                 Text(store.status.title).font(.headline)
                 Text(store.host.url.absoluteString + (store.version.map { " · Version \($0)" } ?? ""))
                     .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
-                if !store.isLocal, store.status == .loaded, let last = store.lastActivity {
+                if !store.hasDetails, store.status == .loaded, let last = store.lastActivity {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         Text("Zuletzt aktiv vor \(Format.duration(max(0, context.date.timeIntervalSince(last)).rounded()))")
                     }
@@ -75,6 +74,21 @@ struct MonitorView: View {
     }
 
     // MARK: Abschnitte
+
+    private var remoteHint: String {
+        switch store.remoteLink {
+        case .off, .connected:
+            "Entfernter Server: Für Verbindungen, Anfragen und Hardware auf dem Ollama-Mac die Freigabe von Lamawacht einschalten und hier den Code eintragen."
+        case .connecting: "Verbindung zur Freigabe wird aufgebaut …"
+        case .failed(let message): "Freigabe nicht verfügbar: \(message)"
+        }
+    }
+
+    private var runningRequests: some View {
+        Section(store.progress.count == 1 ? "Laufende Anfrage" : "Laufende Anfragen") {
+            ForEach(store.progress) { ProgressRow(phase: $0.phase) }
+        }
+    }
 
     private func hardware(_ system: SystemMetrics) -> some View {
         Section("Hardware") {
@@ -176,6 +190,10 @@ struct MonitorView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Text("\(entry.method) \(entry.path)").lineLimit(1).truncationMode(.middle)
                         ClientLabel(ip: entry.clientIP, extra: "").foregroundStyle(.secondary)
+                        if let tokens = entry.tokens {
+                            Text(Format.tokens(tokens)).foregroundStyle(.secondary)
+                                .help("\(tokens.cached.formatted()) Eingabe-Token kamen aus dem Cache, \(tokens.evaluated.formatted()) wurden neu berechnet")
+                        }
                     }
                     Spacer(minLength: 4)
                     Text(Format.duration(entry.duration)).foregroundStyle(.secondary)
@@ -295,6 +313,40 @@ private struct UpdateLabel: View {
         case .notCheckable: Text("Nicht prüfbar (nicht in der Ollama-Registry)").foregroundStyle(.secondary)
         case .failed(let message): Text("Prüfung fehlgeschlagen: \(message)").foregroundStyle(.red)
         }
+    }
+}
+
+private struct ProgressRow: View {
+    let phase: RequestProgress.Phase
+
+    var body: some View {
+        VStack(spacing: 3) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(detail).foregroundStyle(.secondary).monospacedDigit()
+            }
+            .font(.callout)
+            if case .prompt(let fraction?, _) = phase { ProgressView(value: min(1, max(0, fraction))) }
+        }
+    }
+
+    private var title: String {
+        switch phase {
+        case .prompt: "Prompt wird verarbeitet"
+        case .output: "Antwort wird erzeugt"
+        }
+    }
+
+    private var detail: String {
+        switch phase {
+        case .prompt(let fraction, let rate): join(fraction.map(Format.percent), rate)
+        case .output(let tokens, let rate): join(tokens.map { "\($0.formatted()) Token" }, rate)
+        }
+    }
+
+    private func join(_ value: String?, _ rate: Double?) -> String {
+        [value, rate.map(Format.rate)].compactMap(\.self).joined(separator: " · ")
     }
 }
 

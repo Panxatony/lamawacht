@@ -19,8 +19,9 @@ Lamawacht ist eine macOS-Menüleisten-App zur Überwachung eines Ollama-Servers.
 
 ## Feste Regeln
 
-- **Datenschutz:** Niemals Prompt- oder Antwortinhalte lesen, anzeigen, speichern oder loggen. `LogParser` wertet nur GIN-Zugriffszeilen und Slot-Marker aus und verwirft alles andere sofort.
-- **Netzwerk:** Nur der eingestellte Ollama-Host. Einzige Ausnahme ist `RegistryClient` (`registry.ollama.ai`), nur auf Knopfdruck. Keine Weiterleitungen, keine Telemetrie.
+- **Datenschutz:** Niemals Prompt- oder Antwortinhalte lesen, anzeigen, speichern oder loggen. `LogParser` wertet nur GIN-Zugriffszeilen, Slot-Marker, Fortschritt und Token-Zahlen aus und verwirft alles andere sofort.
+- **Netzwerk:** Nur der eingestellte Ollama-Host (Ollama-API und Freigabe auf Port 11435). Einzige Ausnahme ist `RegistryClient` (`registry.ollama.ai`), nur auf Knopfdruck. Keine Weiterleitungen, keine Telemetrie.
+- **Freigabe:** Standardmäßig aus, nur lesend, nur Metadaten. `ShareServer` wertet vom Client genau ein Byte aus (`ShareMode`); keine Befehle ergänzen. Neue Felder in `ShareSnapshot` optional halten. Bonjour-Angaben sind unbestätigt und werden geprüft (`ShareDiscovery.server`). Den Code nicht kürzen: Er schützt auch gegen Ausprobieren an mitgeschnittenen Verbindungen.
 - Keine externen Abhängigkeiten, kein root, keine Sandbox.
 - Das Repo ist öffentlich: keine echten IP-Adressen, Hostnamen oder Modellprotokolle einchecken. Beispiele nutzen `192.0.2.x`.
 - Entladen und Aktualisieren immer mit Rückfrage.
@@ -33,6 +34,8 @@ Vor Änderungen gegen echte Ausgaben prüfen, nicht annehmen.
 - `expires_at` hat wechselnd viele Nachkommastellen; `ISO8601DateFormatter` scheitert daran, daher `GoTime`.
 - Die API meldet nicht, ob gerade generiert wird. Lokal zählen `slot launch_slot_ … processing task` und `slot release … stop processing`; entfernt schätzt `ActivityDetector` über `expires_at`.
 - GIN loggt Anfragen erst nach ihrem Ende. Auch die eigenen Abfragen landen im Log, deshalb Intervalle nicht leichtfertig verkürzen.
+- Token-Zahlen stehen in `print_timing` und `new prompt`, vor der GIN-Zeile und ohne Bezug zu ihr. `prompt eval` zählt Cache-Token nicht mit, `task.n_tokens` schon. Unklare Zuordnung ergibt `nil`, keine Schätzung.
+- Fortschritt: `prompt processing … progress` etwa jede Sekunde, `n_gen` ab rund 100 Token alle 3 s. `init sampler` markiert das Ende der Prompt-Phase.
 - Der Digest in `/api/tags` ist der SHA-256 des Registry-Manifests.
 - `/api/pull` liefert Fehler mit HTTP 200 als `{"error": …}` im Datenstrom.
 
