@@ -26,7 +26,7 @@ struct LamawachtApp: App {
         .defaultLaunchBehavior(.suppressed)
         .restorationBehavior(.disabled)
 
-        Window("Einrichtung", id: "setup") {
+        Window("Setup", id: "setup") {
             SetupView().environment(store)
         }
         .windowResizability(.contentSize)
@@ -39,7 +39,8 @@ struct LamawachtApp: App {
     }
 }
 
-/// Coloured menu bar icons. macOS would tint a template image.
+/// Coloured menu bar icons. macOS would tint a template image. Every status also has its own
+/// shape, because colour alone would not be distinguishable for everyone.
 @MainActor
 enum StatusIcon {
     private static var cache: [String: NSImage] = [:]
@@ -50,7 +51,7 @@ enum StatusIcon {
         let color = dimmed ? status.color.withAlphaComponent(0.35) : status.color
         let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
             .applying(.init(paletteColors: [color]))
-        let image = NSImage(systemSymbolName: "cpu.fill", accessibilityDescription: nil)?
+        let image = NSImage(systemSymbolName: status.symbolName, accessibilityDescription: nil)?
             .withSymbolConfiguration(config) ?? NSImage()
         image.isTemplate = false
         cache[key] = image

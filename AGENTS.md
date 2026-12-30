@@ -26,7 +26,7 @@ Lamawacht is a macOS menu bar app for monitoring an Ollama server. For features 
 - No external dependencies, no root, no sandbox.
 - The repository is public: do not commit real IP addresses, host names or model logs. Examples use `192.0.2.x`.
 - Unloading and updating always require confirmation.
-- **Language:** Code, comments, documentation and commit messages in English. The user interface is in German.
+- **Language:** Code, comments, documentation and commit messages in English. The user interface is in English and German: write the English text in the code (`String(localized:)` or a SwiftUI literal) and add the German translation to `Resources/Localizable.xcstrings`.
 
 ## Observed behaviour of Ollama 0.40.x
 
@@ -42,5 +42,6 @@ Verify against real output before changing anything; do not assume.
 
 ## UI pitfalls
 
+- Follow the Apple Human Interface Guidelines: never convey status by colour alone, give icon buttons a tooltip and `.buttonStyle(.icon)` (24 pt hit target), respect Reduce Motion.
 - Dialogs close the `MenuBarExtra` popover, so confirmations are shown inline.
 - `WindowVisibility` reports whether a window is visible; polling intervals, lsof and macmon depend on it.

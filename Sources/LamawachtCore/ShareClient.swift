@@ -38,7 +38,7 @@ public enum ShareClient {
             continuation.onTermination = { _ in connection.cancel() }
             connection.start(queue: queue)
             queue.asyncAfter(deadline: .now() + .seconds(timeout)) {
-                if connection.state != .ready { finish("Keine Antwort") }
+                if connection.state != .ready { finish(String(localized: "No response")) }
             }
         }
     }
@@ -48,7 +48,7 @@ public enum ShareClient {
             var buffer = buffer + (data ?? Data())
             while let newline = buffer.firstIndex(of: 0x0A) {
                 guard let snapshot = try? JSONDecoder().decode(ShareSnapshot.self, from: buffer[..<newline]) else {
-                    continuation.yield(.failed("Unverständliche Daten. Läuft auf beiden Macs dieselbe Version?"))
+                    continuation.yield(.failed(String(localized: "Unreadable data. Are both Macs running the same version?")))
                     continuation.finish()
                     return
                 }
@@ -56,7 +56,7 @@ public enum ShareClient {
                 buffer = Data(buffer[buffer.index(after: newline)...])
             }
             if isComplete || error != nil || buffer.count > maxMessage {
-                continuation.yield(.failed("Verbindung getrennt"))
+                continuation.yield(.failed(String(localized: "Disconnected")))
                 continuation.finish()
             } else {
                 read(connection, buffer: buffer, continuation)
@@ -66,9 +66,9 @@ public enum ShareClient {
 
     private static func describe(_ error: NWError) -> String {
         switch error {
-        case .tls: "Code abgelehnt"
-        case .posix(.ECONNREFUSED): "Freigabe ist auf dem Ollama-Mac nicht aktiv"
-        case .posix(.ETIMEDOUT), .posix(.EHOSTUNREACH), .posix(.EHOSTDOWN), .posix(.ENETUNREACH): "Ollama-Mac nicht erreichbar"
+        case .tls: String(localized: "Code rejected")
+        case .posix(.ECONNREFUSED): String(localized: "Sharing is turned off on the Ollama Mac")
+        case .posix(.ETIMEDOUT), .posix(.EHOSTUNREACH), .posix(.EHOSTDOWN), .posix(.ENETUNREACH): String(localized: "Ollama Mac not reachable")
         default: error.localizedDescription
         }
     }

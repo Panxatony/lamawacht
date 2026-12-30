@@ -15,16 +15,16 @@ public struct ToolCheck: Sendable, Equatable, Identifiable {
     public static func run(logPath: String = LogTailer.defaultPath) -> [ToolCheck] {
         let files = FileManager.default
         return [
-            ToolCheck(name: "lsof", purpose: "Aktive Client-Verbindungen",
+            ToolCheck(name: "lsof", purpose: String(localized: "Active client connections"),
                       isAvailable: files.isExecutableFile(atPath: ConnectionScanner.lsofPath),
-                      hint: "Gehört zu macOS und sollte unter \(ConnectionScanner.lsofPath) liegen.", command: nil),
-            ToolCheck(name: "Ollama-Log", purpose: "Letzte Anfragen und Generierung",
+                      hint: String(localized: "Part of macOS, expected at \(ConnectionScanner.lsofPath)."), command: nil),
+            ToolCheck(name: String(localized: "Ollama log"), purpose: String(localized: "Recent requests and generation status"),
                       isAvailable: files.isReadableFile(atPath: logPath),
-                      hint: "Erwartet unter \(logPath). Entsteht, wenn Ollama als Brew-Dienst läuft.",
+                      hint: String(localized: "Expected at \(logPath). Created when Ollama runs as a Homebrew service."),
                       command: "brew services start ollama"),
-            ToolCheck(name: "macmon", purpose: "Leistung in Watt (optional)",
+            ToolCheck(name: "macmon", purpose: String(localized: "Power draw in watts (optional)"),
                       isAvailable: Macmon.find() != nil,
-                      hint: "Ohne macmon fehlt nur die Leistungsanzeige; GPU und Speicher liest die App selbst.", command: "brew install macmon"),
+                      hint: String(localized: "Without macmon, only the power display is missing; the app reads GPU and memory itself."), command: "brew install macmon"),
         ]
     }
 }

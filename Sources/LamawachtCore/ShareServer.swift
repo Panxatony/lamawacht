@@ -90,7 +90,7 @@ public actor ShareServer {
             status.phase = .running(port: listener?.port?.rawValue ?? 0)
         case .waiting(let error), .failed(let error):
             if case .posix(.EADDRINUSE) = error {
-                status.phase = .failed("Der Port ist bereits belegt")
+                status.phase = .failed(String(localized: "The port is already in use"))
             } else {
                 status.phase = .failed(ShareDiscovery.describe(error))
             }

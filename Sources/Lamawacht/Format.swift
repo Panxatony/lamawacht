@@ -8,12 +8,12 @@ enum Format {
     static func watts(_ value: Double) -> String { value.formatted(.number.precision(.fractionLength(1))) + " W" }
 
     static func rate(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0))) + " Token/s"
+        String(localized: "\(value.formatted(.number.precision(.fractionLength(0)))) tokens/s")
     }
 
     static func tokens(_ usage: TokenUsage) -> String {
         let rate = usage.outputRate.map { " · \(Format.rate($0))" } ?? ""
-        return "\(usage.input.formatted()) ein · \(usage.output.formatted()) aus\(rate)"
+        return String(localized: "\(usage.input.formatted()) in · \(usage.output.formatted()) out") + rate
     }
 
     static func duration(_ seconds: TimeInterval) -> String {
@@ -28,9 +28,9 @@ enum Format {
     static func expiry(_ date: Date, now: Date) -> String {
         let rest = date.timeIntervalSince(now)
         // keep_alive -1 results in a date in the distant future.
-        if rest > 365 * 86400 { return "Bleibt dauerhaft geladen" }
-        if rest <= 0 { return "Haltezeit abgelaufen, wird nach der laufenden Anfrage entladen" }
-        return "Entladen in \(clock(rest))"
+        if rest > 365 * 86400 { return String(localized: "Stays loaded permanently") }
+        if rest <= 0 { return String(localized: "Keep-alive expired, unloads after the current request") }
+        return String(localized: "Unloads in \(clock(rest))")
     }
 
     private static func clock(_ seconds: TimeInterval) -> String {

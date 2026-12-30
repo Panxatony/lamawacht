@@ -21,40 +21,40 @@ struct SettingsView: View {
         Form {
             SwiftUI.Section("Server") {
                 HStack {
-                    TextField("Adresse", text: $address, prompt: Text(OllamaHost.defaultAddress)).onSubmit(applyAddress)
-                    Button("Übernehmen", action: applyAddress)
+                    TextField("Address", text: $address, prompt: Text(OllamaHost.defaultAddress)).onSubmit(applyAddress)
+                    Button("Apply", action: applyAddress)
                 }
                 search
                 if isAddressInvalid {
-                    Text("Ungültige Adresse. Beispiel: http://192.0.2.10:11434").font(.caption).foregroundStyle(.red)
+                    ErrorLabel("Enter an address such as \("http://192.0.2.10:11434")").font(.caption)
                 }
-                Text(store.isLocal ? "Lokaler Server: alle Anzeigen verfügbar."
-                                   : "Entfernter Server: ohne Freigabe-Code nur Daten der Ollama-API.")
+                Text(store.isLocal ? "Local server: everything is available."
+                                   : "Remote server: without a sharing code, only data from the Ollama API.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if store.isLocal { ownShare } else { remoteShare }
-            SwiftUI.Section("Anzeige") {
-                Toggle("Statusabfragen in der Anfrageliste ausblenden", isOn: $store.hidesStatusPolls)
-                Toggle("Bei der Anmeldung starten", isOn: Binding(get: { startsAtLogin }, set: setLogin))
+            SwiftUI.Section("General") {
+                Toggle("Hide status polls in the request list", isOn: $store.hidesStatusPolls)
+                Toggle("Launch at login", isOn: Binding(get: { startsAtLogin }, set: setLogin))
                 if let loginMessage { Text(loginMessage).font(.caption).foregroundStyle(.secondary) }
             }
-            SwiftUI.Section("Bekannte Clients") {
+            SwiftUI.Section("Known Clients") {
                 ForEach($store.clientNames) { $client in
                     HStack {
-                        TextField("IP", text: $client.ip, prompt: Text("IP-Adresse")).labelsHidden()
+                        TextField("IP", text: $client.ip, prompt: Text("IP address")).labelsHidden()
                         TextField("Name", text: $client.name, prompt: Text("Name")).labelsHidden()
-                        Button("Entfernen", systemImage: "minus.circle") {
+                        Button("Remove", systemImage: "minus.circle") {
                             store.clientNames.removeAll { $0.id == client.id }
                         }
-                        .labelStyle(.iconOnly).buttonStyle(.borderless)
+                        .buttonStyle(.icon).help("Remove")
                     }
                 }
-                Button("Client hinzufügen", systemImage: "plus") {
+                Button("Add Client", systemImage: "plus") {
                     store.clientNames.append(ClientName(ip: "", name: ""))
                 }
             }
-            SwiftUI.Section("Hilfsmittel auf diesem Mac") { ToolCheckList() }
-            SwiftUI.Section { LabeledContent("Lamawacht", value: Self.version) }
+            SwiftUI.Section("Tools on This Mac") { ToolCheckList() }
+            SwiftUI.Section { LabeledContent { Text(Self.version) } label: { Text(verbatim: "Lamawacht") } }
         }
         .formStyle(.grouped)
         .frame(width: 480, height: 600)
@@ -69,8 +69,8 @@ struct SettingsView: View {
     private static let version: String = {
         let info = Bundle.main.infoDictionary
         guard let version = info?["CFBundleShortVersionString"] as? String,
-              let build = info?["CFBundleVersion"] as? String else { return "Entwicklungsversion" }
-        return "Version \(version) (\(build))"
+              let build = info?["CFBundleVersion"] as? String else { return String(localized: "Development version") }
+        return String(localized: "Version \(version) (\(build))")
     }()
 
     private func applyAddress() {
@@ -85,10 +85,10 @@ struct SettingsView: View {
 
     @ViewBuilder private var search: some View {
         HStack {
-            Text("Anderer Mac im selben Netz")
+            Text("Another Mac on the same network")
             Spacer()
             if isSearching { ProgressView().controlSize(.small) }
-            Button(isSearching ? "Suche beenden" : "Suchen") { isSearching.toggle() }
+            Button(isSearching ? "Stop Searching" : "Search") { isSearching.toggle() }
         }
         .task(id: isSearching) { if isSearching { await runSearch() } }
         ForEach(found) { server in
@@ -98,7 +98,7 @@ struct SettingsView: View {
                     Text(server.address).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Auswählen") { select(server) }
+                Button("Select") { select(server) }
             }
         }
         if let searchMessage { Text(searchMessage).font(.caption).foregroundStyle(.secondary) }
@@ -110,7 +110,7 @@ struct SettingsView: View {
         let hint = Task {
             try await Task.sleep(for: .seconds(5))
             if found.isEmpty, searchMessage == nil {
-                searchMessage = "Noch nichts gefunden. Auf dem anderen Mac muss die Freigabe eingeschaltet sein. In einem anderen Netz findet ihn die Suche nicht, dann die Adresse oben eintragen."
+                searchMessage = String(localized: "Nothing found yet. Sharing must be turned on on the other Mac. The search cannot find Macs on a different network; in that case, enter the address above.")
             }
         }
         for await event in ShareDiscovery.servers() {
@@ -137,64 +137,64 @@ struct SettingsView: View {
 
     private var ownShare: some View {
         @Bindable var store = store
-        return SwiftUI.Section("Freigabe für andere Macs") {
-            Toggle("Messdaten dieses Macs freigeben", isOn: $store.isSharing)
+        return SwiftUI.Section("Sharing with Other Macs") {
+            Toggle("Share measurements of this Mac", isOn: $store.isSharing)
             if store.isSharing {
                 LabeledContent("Code") {
                     HStack {
                         Text(store.shareCode.formatted).font(.body.monospaced()).textSelection(.enabled)
-                        Button("Code kopieren", systemImage: "doc.on.doc") {
+                        Button("Copy Code", systemImage: "doc.on.doc") {
                             NSPasteboard.general.clearContents()
                             NSPasteboard.general.setString(store.shareCode.formatted, forType: .string)
                         }
-                        .labelStyle(.iconOnly).buttonStyle(.borderless).help("Code kopieren")
+                        .buttonStyle(.icon).help("Copy Code")
                     }
                 }
                 HStack {
                     Text(shareStatus).font(.caption).foregroundStyle(.secondary)
                     Spacer()
-                    Button("Neuer Code …") { confirmsNewCode = true }.controlSize(.small)
+                    Button("New Code…") { confirmsNewCode = true }.controlSize(.small)
                 }
-                .confirmationDialog("Neuen Code erzeugen?", isPresented: $confirmsNewCode) {
-                    Button("Neuer Code") { store.renewShareCode() }
+                .confirmationDialog("Generate a new code?", isPresented: $confirmsNewCode) {
+                    Button("New Code") { store.renewShareCode() }
                 } message: {
-                    Text("Verbundene Macs werden getrennt und brauchen den neuen Code.")
+                    Text("Connected Macs are disconnected and need the new code.")
                 }
             }
-            Text("Verschlüsselt und nur lesend. Wer den Code kennt, sieht Anfragen mit IP-Adressen, Verbindungen und Hardwarewerte, nie Prompts oder Antworten.")
+            Text("Encrypted and read-only. Anyone with the code sees requests with IP addresses, connections and hardware values, never prompts or responses.")
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
 
     private var remoteShare: some View {
-        SwiftUI.Section("Freigabe des Ollama-Macs") {
+        SwiftUI.Section("Sharing by the Ollama Mac") {
             HStack {
-                TextField("Code", text: $remoteCode, prompt: Text("XXXX-XXXX-XXXX-XXXX-XXXX")).onSubmit(applyCode)
+                TextField("Code", text: $remoteCode, prompt: Text(verbatim: "XXXX-XXXX-XXXX-XXXX-XXXX")).onSubmit(applyCode)
                     .focused($isCodeFocused)
-                Button("Übernehmen", action: applyCode)
+                Button("Apply", action: applyCode)
             }
             if isCodeInvalid {
-                Text("Der Code hat 20 Zeichen, zum Beispiel ABCD-1234-…").font(.caption).foregroundStyle(.red)
+                ErrorLabel("The code has 20 characters. Copy it from Lamawacht on the Ollama Mac.").font(.caption)
             }
             Text(linkStatus).font(.caption).foregroundStyle(.secondary)
         }
     }
 
     private var shareStatus: String {
-        guard let status = store.shareStatus else { return "Aus" }
+        guard let status = store.shareStatus else { return String(localized: "Off") }
         return switch status.phase {
-        case .starting: "Wird gestartet …"
-        case .running(let port): "Aktiv auf Port \(String(port)), \(status.clients == 1 ? "1 Mac" : "\(status.clients) Macs") verbunden"
-        case .failed(let message): "Fehler: \(message)"
+        case .starting: String(localized: "Starting…")
+        case .running(let port): String(localized: "Active on port \(String(port)), connected: \(status.clients == 1 ? String(localized: "1 Mac") : String(localized: "\(status.clients.formatted()) Macs"))")
+        case .failed(let message): String(localized: "Sharing failed: \(message)")
         }
     }
 
     private var linkStatus: String {
         switch store.remoteLink {
-        case .off: "Den Code zeigt Lamawacht auf dem Ollama-Mac unter Einstellungen → Freigabe für andere Macs."
-        case .connecting: "Verbindung wird aufgebaut …"
-        case .connected: "Verbunden"
-        case .failed(let message): "Nicht verbunden: \(message)"
+        case .off: String(localized: "Lamawacht on the Ollama Mac shows the code under Settings → Sharing with Other Macs.")
+        case .connecting: String(localized: "Connecting…")
+        case .connected: String(localized: "Connected")
+        case .failed(let message): String(localized: "Not connected: \(message)")
         }
     }
 
@@ -209,13 +209,13 @@ struct SettingsView: View {
             refreshLogin()
         } catch {
             refreshLogin()
-            loginMessage = "Nicht möglich: \(error.localizedDescription)"
+            loginMessage = String(localized: "Not possible: \(error.localizedDescription)")
         }
     }
 
     private func refreshLogin() {
         let status = SMAppService.mainApp.status
         startsAtLogin = status == .enabled || status == .requiresApproval
-        loginMessage = status == .requiresApproval ? "Bitte in den Systemeinstellungen unter „Anmeldeobjekte“ erlauben." : nil
+        loginMessage = status == .requiresApproval ? String(localized: "Allow it in System Settings under Login Items.") : nil
     }
 }

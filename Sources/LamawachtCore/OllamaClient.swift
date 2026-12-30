@@ -7,9 +7,9 @@ public enum OllamaError: LocalizedError, Equatable {
 
     public var errorDescription: String? {
         switch self {
-        case .badStatus(let code): "Ollama antwortet mit HTTP \(code)"
+        case .badStatus(let code): String(localized: "Ollama responded with HTTP \(String(code))")
         case .pullFailed(let message): message
-        case .pullIncomplete: "Ollama hat die Aktualisierung vorzeitig beendet"
+        case .pullIncomplete: String(localized: "Ollama ended the update early")
         }
     }
 }

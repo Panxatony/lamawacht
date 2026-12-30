@@ -83,7 +83,7 @@ import Testing
         var events: [ShareEvent] = []
         for await event in ShareClient.events(host: "127.0.0.1", port: port, code: .random(), details: true) { events.append(event) }
         await server.stop()
-        #expect(events == [.failed("Code abgelehnt")])
+        #expect(events == [.failed("Code rejected")])
     }
 
     @Test func plainConnectionGetsNoData() async throws {
@@ -110,9 +110,9 @@ import Testing
             if case .snapshot = event { await server.stop() }
             last = event
         }
-        #expect(last == .failed("Verbindung getrennt"))
+        #expect(last == .failed("Disconnected"))
         var retry: [ShareEvent] = []
         for await event in ShareClient.events(host: "127.0.0.1", port: port, code: code, details: true) { retry.append(event) }
-        #expect(retry == [.failed("Freigabe ist auf dem Ollama-Mac nicht aktiv")])
+        #expect(retry == [.failed("Sharing is turned off on the Ollama Mac")])
     }
 }

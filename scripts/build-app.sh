@@ -13,6 +13,14 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp "$BIN" "$APP/Contents/MacOS/Lamawacht"
 mkdir -p "$APP/Contents/Resources"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
-codesign --force --sign "${CODESIGN_IDENTITY:--}" "$APP"
+for CATALOG in Localizable InfoPlist; do
+    xcrun xcstringstool compile "Resources/$CATALOG.xcstrings" --output-directory "$APP/Contents/Resources"
+done
+if [ -n "${CODESIGN_IDENTITY:-}" ]; then
+    # Notarization requires the hardened runtime and a secure timestamp.
+    codesign --force --options runtime --timestamp --sign "$CODESIGN_IDENTITY" "$APP"
+else
+    codesign --force --sign - "$APP"
+fi
 codesign --verify --strict "$APP"
 echo "Done: $APP"

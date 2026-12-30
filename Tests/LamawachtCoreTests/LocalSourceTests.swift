@@ -218,7 +218,7 @@ private let chat = #"[GIN] 2026/12/30 - 20:09:45 | 200 |   17.21s | 192.0.2.20 |
 @Suite struct ToolCheckTests {
     @Test func reportsMissingLog() {
         let checks = ToolCheck.run(logPath: "/does/not/exist")
-        #expect(checks.first { $0.name == "Ollama-Log" }?.isAvailable == false)
+        #expect(checks.first { $0.name == "Ollama log" }?.isAvailable == false)
         #expect(checks.first { $0.name == "lsof" }?.isAvailable == true)
     }
 }

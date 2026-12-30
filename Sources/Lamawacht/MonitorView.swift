@@ -39,14 +39,17 @@ struct MonitorView: View {
 
     private var header: some View {
         HStack(alignment: .top, spacing: 10) {
-            Circle().fill(Color(nsColor: store.status.color)).frame(width: 10, height: 10).padding(.top, 4)
+            Image(systemName: store.status.symbolName)
+                .foregroundStyle(Color(nsColor: store.status.color))
+                .frame(width: 18).padding(.top, 2)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.status.title).font(.headline)
-                Text(store.host.url.absoluteString + (store.version.map { " · Version \($0)" } ?? ""))
+                Text(verbatim: [store.host.url.absoluteString, store.version.map { String(localized: "Version \($0)") }].compactMap(\.self).joined(separator: " · "))
                     .font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
                 if !store.hasDetails, store.status == .loaded, let last = store.lastActivity {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
-                        Text("Zuletzt aktiv vor \(Format.duration(max(0, context.date.timeIntervalSince(last)).rounded()))")
+                        Text("Last active \(Format.duration(max(0, context.date.timeIntervalSince(last)).rounded())) ago")
                     }
                     .font(.caption).foregroundStyle(.secondary)
                 }
@@ -56,21 +59,24 @@ struct MonitorView: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 6) {
             if isPopover {
-                Button("Im Fenster öffnen", systemImage: "macwindow") {
+                Button("Open in Window", systemImage: "macwindow") {
                     openWindow(id: "monitor")
                     NSApp.activate()
                 }
+                .help("Open in Window")
             }
-            Button("Einstellungen", systemImage: "gearshape") {
+            Button("Settings", systemImage: "gearshape") {
                 openSettings()
                 NSApp.activate()
             }
+            .help("Settings")
             Spacer()
-            Button("Beenden", systemImage: "power") { NSApp.terminate(nil) }
+            Button("Quit Lamawacht", systemImage: "power") { NSApp.terminate(nil) }
+                .help("Quit Lamawacht")
         }
-        .labelStyle(.iconOnly).buttonStyle(.borderless)
+        .buttonStyle(.icon)
     }
 
     // MARK: Sections
@@ -78,14 +84,14 @@ struct MonitorView: View {
     private var remoteHint: String {
         switch store.remoteLink {
         case .off, .connected:
-            "Entfernter Server: Für Verbindungen, Anfragen und Hardware auf dem Ollama-Mac die Freigabe von Lamawacht einschalten und hier den Code eintragen."
-        case .connecting: "Verbindung zur Freigabe wird aufgebaut …"
-        case .failed(let message): "Freigabe nicht verfügbar: \(message)"
+            String(localized: "Remote server: to see connections, requests and hardware, turn on sharing in Lamawacht on the Ollama Mac and enter the code in the settings here.")
+        case .connecting: String(localized: "Connecting to the share…")
+        case .failed(let message): String(localized: "Share not available: \(message)")
         }
     }
 
     private var runningRequests: some View {
-        Section(store.progress.count == 1 ? "Laufende Anfrage" : "Laufende Anfragen") {
+        Section(store.progress.count == 1 ? "Current Request" : "Current Requests") {
             ForEach(store.progress) { ProgressRow(phase: $0.phase) }
         }
     }
@@ -96,12 +102,12 @@ struct MonitorView: View {
                 Meter(title: "GPU", value: gpu, text: Format.percent(gpu))
             }
             if let used = system.ramUsed {
-                Meter(title: "Speicher", value: Double(used) / Double(system.ramTotal),
-                      text: "\(Format.memory(used)) von \(Format.memory(system.ramTotal))")
+                Meter(title: "Memory", value: Double(used) / Double(system.ramTotal),
+                      text: String(localized: "\(Format.memory(used)) of \(Format.memory(system.ramTotal))"))
             }
             if let power = store.power {
                 HStack {
-                    Text("Leistung")
+                    Text("Power")
                     Spacer()
                     Text([power.gpuWatts.map { "GPU \(Format.watts($0))" }, power.chipWatts.map { "Chip \(Format.watts($0))" }]
                         .compactMap(\.self).joined(separator: " · "))
@@ -113,8 +119,8 @@ struct MonitorView: View {
     }
 
     private var runningModels: some View {
-        Section("Geladene Modelle") {
-            if store.runningModels.isEmpty { Placeholder(store.isReachable ? "Kein Modell geladen" : "Keine Verbindung zu Ollama") }
+        Section("Loaded Models") {
+            if store.runningModels.isEmpty { Placeholder(store.isReachable ? "No model loaded" : "No connection to Ollama") }
             ForEach(store.runningModels) { model in
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
@@ -123,12 +129,12 @@ struct MonitorView: View {
                         if store.unloading.contains(model.name) {
                             ProgressView().controlSize(.small)
                         } else {
-                            Button("Entladen", systemImage: "eject") { confirming = model.name }
-                                .labelStyle(.iconOnly).buttonStyle(.borderless).help("Modell entladen")
+                            Button("Unload", systemImage: "eject") { confirming = model.name }
+                                .buttonStyle(.icon).help("Unload model")
                         }
                     }
-                    Text([Format.bytes(model.size), "\(Format.percent(model.vramFraction)) im GPU-Speicher",
-                          model.contextLength.map { "Kontext \($0.formatted())" }].compactMap(\.self).joined(separator: " · "))
+                    Text([Format.bytes(model.size), String(localized: "\(Format.percent(model.vramFraction)) in GPU memory"),
+                          model.contextLength.map { String(localized: "Context \($0.formatted())") }].compactMap(\.self).joined(separator: " · "))
                         .font(.caption).foregroundStyle(.secondary)
                     if let expires = model.expiresAt {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -139,10 +145,10 @@ struct MonitorView: View {
                     // Inline confirmation instead of a dialog: a dialog would close the popover.
                     if confirming == model.name {
                         HStack {
-                            Text("Wirklich entladen?").font(.callout)
+                            Text("Unload this model?").font(.callout)
                             Spacer()
-                            Button("Abbrechen") { confirming = nil }
-                            Button("Entladen", role: .destructive) {
+                            Button("Cancel") { confirming = nil }
+                            Button("Unload") {
                                 confirming = nil
                                 store.unload(model)
                             }
@@ -152,47 +158,48 @@ struct MonitorView: View {
                 }
             }
             if let error = store.unloadError {
-                Text("Entladen fehlgeschlagen: \(error)").font(.caption).foregroundStyle(.red)
+                ErrorLabel("Unloading failed: \(error)").font(.caption)
             }
         }
     }
 
     private var connections: some View {
-        Section("Aktive Verbindungen") {
+        Section("Active Connections") {
             if let connections = store.connections {
-                if connections.isEmpty { Placeholder("Keine Clients verbunden") }
+                if connections.isEmpty { Placeholder("No clients connected") }
                 ForEach(Dictionary(grouping: connections, by: \.ip).sorted { $0.key < $1.key }, id: \.key) { ip, group in
                     HStack {
                         ClientLabel(ip: ip, extra: Set(group.compactMap(\.process)).sorted().joined(separator: ", "))
                         Spacer()
-                        Text(group.count == 1 ? "1 Verbindung" : "\(group.count) Verbindungen").foregroundStyle(.secondary)
+                        Text(group.count == 1 ? "1 connection" : "\(group.count.formatted()) connections").foregroundStyle(.secondary)
                     }
                     .font(.callout)
                 }
             } else {
-                Placeholder("Wird ermittelt …")
+                Placeholder("Checking…")
             }
         }
     }
 
     private var requests: some View {
-        Section("Letzte Anfragen") {
+        Section("Recent Requests") {
             if !store.isLogReadable {
-                Placeholder("Ollama-Log nicht lesbar")
+                Placeholder("Ollama log not readable")
             } else if store.visibleRequests.isEmpty {
-                Placeholder("Noch keine Anfragen")
+                Placeholder("No requests yet")
             }
             ForEach(store.visibleRequests.prefix(isPopover ? 6 : 100)) { entry in
                 HStack(spacing: 8) {
                     Text(entry.date, format: .dateTime.hour().minute().second())
                         .foregroundStyle(.secondary)
-                    Text("\(entry.status)").foregroundStyle(entry.status < 400 ? Color.green : .red)
+                    Text(verbatim: "\(entry.status)").fontWeight(entry.status < 400 ? .regular : .bold)
+                        .foregroundStyle(entry.status < 400 ? AnyShapeStyle(.secondary) : AnyShapeStyle(.red))
                     VStack(alignment: .leading, spacing: 0) {
-                        Text("\(entry.method) \(entry.path)").lineLimit(1).truncationMode(.middle)
+                        Text(verbatim: "\(entry.method) \(entry.path)").lineLimit(1).truncationMode(.middle)
                         ClientLabel(ip: entry.clientIP, extra: "").foregroundStyle(.secondary)
                         if let tokens = entry.tokens {
                             Text(Format.tokens(tokens)).foregroundStyle(.secondary)
-                                .help("\(tokens.cached.formatted()) Eingabe-Token kamen aus dem Cache, \(tokens.evaluated.formatted()) wurden neu berechnet")
+                                .help("\(tokens.cached.formatted()) input tokens came from the cache, \(tokens.evaluated.formatted()) were computed")
                         }
                     }
                     Spacer(minLength: 4)
@@ -204,7 +211,7 @@ struct MonitorView: View {
     }
 
     private var availableModels: some View {
-        Section("Verfügbare Modelle (\(store.availableModels.count))") {
+        Section("Available Models (\(store.availableModels.count.formatted()))") {
             ForEach(store.availableModels) { model in
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
@@ -214,8 +221,8 @@ struct MonitorView: View {
                             .compactMap(\.self).joined(separator: " · "))
                             .foregroundStyle(.secondary)
                         if store.pulls[model.name] == nil, store.updateStates[model.name] != .notCheckable {
-                            Button("Aktualisieren", systemImage: "arrow.down.circle") { confirmingUpdate = model.name }
-                                .labelStyle(.iconOnly).buttonStyle(.borderless).help("Modell aktualisieren")
+                            Button("Update", systemImage: "arrow.down.circle") { confirmingUpdate = model.name }
+                                .buttonStyle(.icon).help("Update model")
                         }
                     }
                     if let state = store.updateStates[model.name] { UpdateLabel(state: state) }
@@ -223,23 +230,23 @@ struct MonitorView: View {
                         HStack {
                             ProgressView(value: progress.fraction)
                             if progress.fraction != nil {
-                                Text("\(Format.bytes(progress.completed)) von \(Format.bytes(progress.total))")
+                                Text("\(Format.bytes(progress.completed)) of \(Format.bytes(progress.total))")
                                     .foregroundStyle(.secondary).monospacedDigit()
                             }
-                            Button("Abbrechen") { store.cancelUpdate(model) }.controlSize(.small)
+                            Button("Cancel") { store.cancelUpdate(model) }.controlSize(.small)
                         }
                     }
                     if let error = store.pullErrors[model.name] {
-                        Text("Aktualisierung fehlgeschlagen: \(error)").foregroundStyle(.red)
+                        ErrorLabel("Update failed: \(error)")
                     }
                     if confirmingUpdate == model.name {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Ollama lädt die aktuelle Fassung und ersetzt die vorhandene. Geänderte Teile können mehrere GB groß sein.")
+                            Text("Ollama downloads the current version and replaces the existing one. Changed parts can be several GB in size.")
                                 .fixedSize(horizontal: false, vertical: true)
                             HStack {
                                 Spacer()
-                                Button("Abbrechen") { confirmingUpdate = nil }
-                                Button("Aktualisieren") {
+                                Button("Cancel") { confirmingUpdate = nil }
+                                Button("Update") {
                                     confirmingUpdate = nil
                                     store.update(model)
                                 }
@@ -251,9 +258,9 @@ struct MonitorView: View {
                 .font(.caption)
             }
             if !store.availableModels.isEmpty {
-                Button("Auf Updates prüfen") { store.checkForUpdates() }
+                Button("Check for Updates") { store.checkForUpdates() }
                     .controlSize(.small).disabled(store.isCheckingUpdates)
-                    .help("Fragt registry.ollama.ai ab und überträgt dabei nur die Modellnamen")
+                    .help("Queries registry.ollama.ai and transmits only the model names")
             }
         }
     }
@@ -261,11 +268,35 @@ struct MonitorView: View {
 
 // MARK: Components
 
+/// Borderless icon button with a hit target above the 20 pt minimum Apple gives for macOS.
+struct IconButtonStyle: PrimitiveButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Button(role: configuration.role, action: configuration.trigger) {
+            configuration.label.labelStyle(.iconOnly).frame(minWidth: 24, minHeight: 24).contentShape(.rect)
+        }
+        .buttonStyle(.borderless)
+    }
+}
+
+extension PrimitiveButtonStyle where Self == IconButtonStyle {
+    static var icon: IconButtonStyle { IconButtonStyle() }
+}
+
+/// The icon carries the colour; red text at this size would not have enough contrast.
+struct ErrorLabel: View {
+    private let text: LocalizedStringKey
+    init(_ text: LocalizedStringKey) { self.text = text }
+
+    var body: some View {
+        Label { Text(text) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red) }
+    }
+}
+
 private struct Section<Content: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     @ViewBuilder let content: Content
 
-    init(_ title: String, @ViewBuilder content: () -> Content) {
+    init(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) {
         self.title = title
         self.content = content()
     }
@@ -279,13 +310,13 @@ private struct Section<Content: View>: View {
 }
 
 private struct Placeholder: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-    var body: some View { Text(text).font(.callout).foregroundStyle(.tertiary) }
+    let text: LocalizedStringKey
+    init(_ text: LocalizedStringKey) { self.text = text }
+    var body: some View { Text(text).font(.callout).foregroundStyle(.secondary) }
 }
 
 private struct Meter: View {
-    let title: String
+    let title: LocalizedStringKey
     let value: Double
     let text: String
 
@@ -307,11 +338,13 @@ private struct UpdateLabel: View {
 
     var body: some View {
         switch state {
-        case .checking: Text("Wird geprüft …").foregroundStyle(.secondary)
-        case .current: Label("Aktuell", systemImage: "checkmark").foregroundStyle(.green)
-        case .available: Label("Update verfügbar", systemImage: "arrow.down").foregroundStyle(.orange)
-        case .notCheckable: Text("Nicht prüfbar (nicht in der Ollama-Registry)").foregroundStyle(.secondary)
-        case .failed(let message): Text("Prüfung fehlgeschlagen: \(message)").foregroundStyle(.red)
+        case .checking: Text("Checking for update…").foregroundStyle(.secondary)
+        case .current: Label("Up to date", systemImage: "checkmark").foregroundStyle(.secondary)
+        case .available: Label { Text("Update available").fontWeight(.medium) } icon: {
+                Image(systemName: "arrow.down.circle.fill").foregroundStyle(.orange)
+            }
+        case .notCheckable: Text("Cannot be checked (not in the Ollama registry)").foregroundStyle(.secondary)
+        case .failed(let message): ErrorLabel("Check failed: \(message)")
         }
     }
 }
@@ -333,15 +366,15 @@ private struct ProgressRow: View {
 
     private var title: String {
         switch phase {
-        case .prompt: "Prompt wird verarbeitet"
-        case .output: "Antwort wird erzeugt"
+        case .prompt: String(localized: "Processing prompt")
+        case .output: String(localized: "Generating response")
         }
     }
 
     private var detail: String {
         switch phase {
         case .prompt(let fraction, let rate): join(fraction.map(Format.percent), rate)
-        case .output(let tokens, let rate): join(tokens.map { "\($0.formatted()) Token" }, rate)
+        case .output(let tokens, let rate): join(tokens.map { String(localized: "\($0.formatted()) tokens") }, rate)
         }
     }
 

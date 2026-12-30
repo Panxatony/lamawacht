@@ -7,10 +7,19 @@ enum ServerStatus: Equatable {
 
     var title: String {
         switch self {
-        case .unreachable: "Nicht erreichbar"
-        case .idle: "Bereit, kein Modell geladen"
-        case .loaded: "Modell geladen"
-        case .generating: "Generiert gerade"
+        case .unreachable: String(localized: "Not Reachable")
+        case .idle: String(localized: "Ready, No Model Loaded")
+        case .loaded: String(localized: "Model Loaded")
+        case .generating: String(localized: "Generating")
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .unreachable: "network.slash"
+        case .idle: "cpu"
+        case .loaded: "cpu.fill"
+        case .generating: "bolt.fill"
         }
     }
 
@@ -210,7 +219,7 @@ final class MonitorStore {
     func name(for ip: String) -> String? {
         if let known = clientNames.first(where: { $0.ip == ip && !$0.name.isEmpty }) { return known.name }
         guard ip == "::1" || ip.hasPrefix("127.") else { return nil }
-        return isLocal ? "Dieser Mac" : "Ollama-Mac"
+        return isLocal ? String(localized: "This Mac") : String(localized: "Ollama Mac")
     }
 
     func unload(_ model: RunningModel) {
@@ -505,7 +514,7 @@ final class MonitorStore {
             pulseTask = Task {
                 while !Task.isCancelled {
                     pulseDimmed.toggle()
-                    try? await Task.sleep(for: .milliseconds(600))
+                    try? await Task.sleep(for: .seconds(1))
                 }
             }
         } else if !shouldPulse, let task = pulseTask {

@@ -38,7 +38,7 @@ public final class RegistryClient: Sendable {
                 let remote = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
                 return remote == local ? .current : .available
             case 404: return .notCheckable
-            case let code: return .failed("Registry antwortet mit HTTP \(code ?? 0)")
+            case let code: return .failed(String(localized: "The registry responded with HTTP \(String(code ?? 0))"))
             }
         } catch {
             return .failed(error.localizedDescription)

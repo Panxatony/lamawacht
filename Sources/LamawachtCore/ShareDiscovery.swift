@@ -67,7 +67,7 @@ public enum ShareDiscovery {
 
     static func describe(_ error: NWError) -> String {
         if case .dns(let code) = error, code == kDNSServiceErr_PolicyDenied {
-            return "Zugriff auf das lokale Netzwerk fehlt. Erlauben unter Systemeinstellungen → Datenschutz & Sicherheit → Lokales Netzwerk."
+            return String(localized: "Local network access is missing. Allow it in System Settings → Privacy & Security → Local Network.")
         }
         return error.localizedDescription
     }

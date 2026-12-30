@@ -7,14 +7,14 @@ struct SetupView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Willkommen bei Lamawacht").font(.title2.weight(.semibold))
-            Text("Diese Hilfsmittel nutzt die App, wenn Ollama auf diesem Mac läuft. Für einen entfernten Server werden sie nicht gebraucht.")
+            Text("Welcome to Lamawacht").font(.title2.weight(.semibold))
+            Text("The app uses these tools when Ollama runs on this Mac. They are not needed for a remote server.")
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             ToolCheckList()
             HStack {
-                SettingsLink { Text("Server einstellen …") }
+                SettingsLink { Text("Configure Server…") }
                 Spacer()
-                Button("Fertig") { dismissWindow(id: "setup") }.keyboardShortcut(.defaultAction)
+                Button("Done") { dismissWindow(id: "setup") }.keyboardShortcut(.defaultAction)
             }
         }
         .padding(20)
@@ -35,7 +35,7 @@ struct ToolCheckList: View {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: tool.isAvailable ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                         .foregroundStyle(tool.isAvailable ? .green : .orange)
-                        .accessibilityLabel(tool.isAvailable ? "Vorhanden" : "Fehlt")
+                        .accessibilityLabel(tool.isAvailable ? "Available" : "Missing")
                     VStack(alignment: .leading, spacing: 3) {
                         Text(tool.name).fontWeight(.medium)
                         Text(tool.purpose).font(.caption).foregroundStyle(.secondary)
@@ -44,18 +44,18 @@ struct ToolCheckList: View {
                             if let command = tool.command {
                                 HStack {
                                     Text(command).font(.caption.monospaced()).textSelection(.enabled)
-                                    Button("Befehl kopieren", systemImage: "doc.on.doc") {
+                                    Button("Copy Command", systemImage: "doc.on.doc") {
                                         NSPasteboard.general.clearContents()
                                         NSPasteboard.general.setString(command, forType: .string)
                                     }
-                                    .labelStyle(.iconOnly).buttonStyle(.borderless).help("Befehl kopieren")
+                                    .buttonStyle(.icon).help("Copy Command")
                                 }
                             }
                         }
                     }
                 }
             }
-            Button("Erneut prüfen") { store.checkTools() }.controlSize(.small)
+            Button("Check Again") { store.checkTools() }.controlSize(.small)
         }
     }
 }
