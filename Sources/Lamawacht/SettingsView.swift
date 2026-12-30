@@ -65,7 +65,7 @@ struct SettingsView: View {
         }
     }
 
-    /// Aus der Info.plist, zum Beispiel „Version 1.1 (2)“.
+    /// From Info.plist, e.g. "Version 1.1 (2)".
     private static let version: String = {
         let info = Bundle.main.infoDictionary
         guard let version = info?["CFBundleShortVersionString"] as? String,
@@ -81,7 +81,7 @@ struct SettingsView: View {
         isCodeInvalid = false
     }
 
-    // MARK: Suche
+    // MARK: Discovery
 
     @ViewBuilder private var search: some View {
         HStack {
@@ -133,7 +133,7 @@ struct SettingsView: View {
         if store.remoteCode == nil { isCodeFocused = true }
     }
 
-    // MARK: Freigabe
+    // MARK: Sharing
 
     private var ownShare: some View {
         @Bindable var store = store

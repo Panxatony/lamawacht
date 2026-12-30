@@ -1,9 +1,9 @@
 import Foundation
 import IOKit
 
-/// GPU-Auslastung und Arbeitsspeicher dieses Macs, ohne root und ohne Zusatzprogramme.
+/// GPU usage and memory of this Mac, without root and without extra tools.
 public struct SystemMetrics: Codable, Sendable, Equatable {
-    /// GPU-Auslastung (0…1), falls der Treiber sie meldet.
+    /// GPU usage (0…1), if the driver reports it.
     public let gpuUsage: Double?
     public let ramUsed: Int64?
     public let ramTotal: Int64
@@ -32,7 +32,7 @@ public struct SystemMetrics: Codable, Sendable, Equatable {
 
     private static let hostPort = mach_host_self()
 
-    /// Entspricht „Verwendeter Speicher“ der Aktivitätsanzeige: App-Speicher + reserviert + komprimiert.
+    /// Matches "Memory Used" in Activity Monitor: app memory + wired + compressed.
     private static func usedMemory() -> Int64? {
         var stats = vm_statistics64_data_t()
         var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64_data_t>.size / MemoryLayout<integer_t>.size)

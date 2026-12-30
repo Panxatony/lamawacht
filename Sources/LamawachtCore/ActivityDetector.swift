@@ -1,14 +1,14 @@
 import Foundation
 
-/// Schätzt allein aus `/api/ps`, ob ein Modell gerade rechnet.
+/// Estimates from `/api/ps` alone whether a model is currently computing.
 ///
-/// Ollama meldet das nicht direkt. Beobachtet an 0.40.x:
-/// - Bei der ersten Anfrage nach dem Laden wandert `expires_at` mit der Uhr mit.
-/// - Bei späteren Anfragen bleibt der alte Wert bis zum Ende stehen. Läuft er dabei ab,
-///   ohne dass das Modell verschwindet, ist eine Anfrage aktiv.
-/// - Am Ende springt `expires_at` nach vorn.
+/// Ollama does not report this directly. Observed with 0.40.x:
+/// - During the first request after loading, `expires_at` moves along with the clock.
+/// - During later requests the old value stays until the end. If it expires
+///   without the model disappearing, a request is active.
+/// - At the end, `expires_at` jumps forward.
 ///
-/// Eine kürzere Folgeanfrage ist während der Laufzeit also nicht erkennbar.
+/// A shorter follow-up request therefore cannot be detected while it runs.
 public struct ActivityDetector: Sendable {
     private struct Sample {
         let expiresAt: Date
@@ -16,7 +16,7 @@ public struct ActivityDetector: Sendable {
     }
 
     private var samples: [String: Sample] = [:]
-    /// Zeitpunkt, zu dem zuletzt eine Aktivität erkennbar war.
+    /// When activity was last detected.
     public private(set) var lastActivity: Date?
 
     public init() {}
@@ -28,7 +28,7 @@ public struct ActivityDetector: Sendable {
             guard let expires = model.expiresAt else { continue }
             next[model.name] = Sample(expiresAt: expires, time: now)
 
-            // 3 s Reserve: Der Date-Header hat nur Sekundenauflösung.
+            // 3 s margin: the Date header only has a resolution of one second.
             if expires < (serverDate ?? now).addingTimeInterval(-3) { generating = true }
 
             if let previous = samples[model.name] {

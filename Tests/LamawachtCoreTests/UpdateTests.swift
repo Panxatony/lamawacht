@@ -31,14 +31,14 @@ import Testing
     }
 }
 
-/// Mit `OLLAMA_TEST_HOST`: vergleicht echte Modelle mit der Registry, lädt nichts.
+/// With `OLLAMA_TEST_HOST`: compares real models with the registry, downloads nothing.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["OLLAMA_TEST_HOST"] != nil))
 struct LiveRegistryTests {
     @Test func checksInstalledModels() async throws {
         let host = try #require(OllamaHost(ProcessInfo.processInfo.environment["OLLAMA_TEST_HOST"] ?? ""))
         for model in try await OllamaClient(host: host).availableModels() {
             let state = await RegistryClient().check(model)
-            print("Live-Update: \(model.name) → \(state)")
+            print("Live update: \(model.name) → \(state)")
             if case .failed(let message) = state { Issue.record("\(message)") }
         }
     }

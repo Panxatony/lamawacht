@@ -1,5 +1,5 @@
 #!/bin/sh
-# Baut "build/Lamawacht.app". Signiert ad hoc, oder mit $CODESIGN_IDENTITY.
+# Builds "build/Lamawacht.app". Signs ad hoc, or with $CODESIGN_IDENTITY.
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -15,4 +15,4 @@ mkdir -p "$APP/Contents/Resources"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 codesign --force --sign "${CODESIGN_IDENTITY:--}" "$APP"
 codesign --verify --strict "$APP"
-echo "Fertig: $APP"
+echo "Done: $APP"

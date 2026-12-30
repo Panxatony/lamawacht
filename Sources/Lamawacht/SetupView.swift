@@ -1,7 +1,7 @@
 import SwiftUI
 import LamawachtCore
 
-/// Erscheint beim ersten Start und zeigt, welche Hilfsmittel vorhanden sind.
+/// Appears on first launch and shows which tools are available.
 struct SetupView: View {
     @Environment(\.dismissWindow) private var dismissWindow
 

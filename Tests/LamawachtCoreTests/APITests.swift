@@ -3,7 +3,7 @@ import Testing
 @testable import LamawachtCore
 
 @Suite struct APITests {
-    /// Echte Ausgabe von `/api/ps` (Ollama 0.40.21, M1 Max).
+    /// Real output of `/api/ps` (Ollama 0.40.21, M1 Max).
     static let ps = #"{"models":[{"name":"qwen3-coder:30b","model":"qwen3-coder:30b","size":20368337140,"digest":"06c1","details":{"parent_model":"","format":"gguf","family":"qwen3moe","families":["qwen3moe"],"parameter_size":"30.5B","quantization_level":"Q4_K_M"},"expires_at":"2026-12-30T20:34:49.515742+01:00","size_vram":20368337140,"context_length":32768,"runner":"llamacpp"}]}"#
 
     @Test func decodesRunningModel() throws {
@@ -19,7 +19,7 @@ import Testing
         #expect(GoTime.date("2026-12-30T19:34:49Z") != nil)
         #expect(GoTime.date("2026-12-30T20:34:49.123456789+01:00") != nil)
         #expect(GoTime.date("2318-01-01T00:00:00.5+01:00") != nil)
-        #expect(GoTime.date("gestern") == nil)
+        #expect(GoTime.date("yesterday") == nil)
     }
 
     @Test(arguments: [("4ms", 0.004), ("17.21s", 17.21), ("1m23s", 83), ("76.542µs", 0.000076542), ("1h2m3s", 3723), ("250ns", 2.5e-7)])
@@ -91,14 +91,14 @@ import Testing
     @Test func overdueExpiryMeansGeneratingInServerTime() {
         var detector = ActivityDetector()
         let busy = detector.update(models: model(expiresIn: -10), serverDate: start, now: start)
-        // Lokale Uhr geht 60 s vor, auf dem Server ist noch nichts abgelaufen.
+        // The local clock is 60 s ahead; nothing has expired on the server yet.
         let skewed = detector.update(models: model(expiresIn: 5), serverDate: start, now: start.addingTimeInterval(60))
         #expect(busy)
         #expect(!skewed)
     }
 }
 
-/// Nur mit `OLLAMA_TEST_HOST=http://… swift test`; ausschließlich lesende Aufrufe.
+/// Only with `OLLAMA_TEST_HOST=http://… swift test`; read-only calls.
 @Suite(.enabled(if: ProcessInfo.processInfo.environment["OLLAMA_TEST_HOST"] != nil))
 struct LiveServerTests {
     @Test func readsAllEndpoints() async throws {
@@ -111,6 +111,6 @@ struct LiveServerTests {
         #expect(running.serverDate != nil)
         #expect(running.models.allSatisfy { $0.expiresAt != nil && $0.contextLength != nil })
         #expect(!available.isEmpty)
-        print("Live: \(version), geladen: \(running.models.map(\.name)), verfügbar: \(available.count)")
+        print("Live: \(version), loaded: \(running.models.map(\.name)), available: \(available.count)")
     }
 }

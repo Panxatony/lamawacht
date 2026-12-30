@@ -2,10 +2,10 @@ import Foundation
 import Network
 import SystemConfiguration
 
-/// Ein Mac im selben Netz, der seine Messdaten freigibt.
+/// A Mac on the same network that shares its measurements.
 public struct DiscoveredServer: Sendable, Equatable, Identifiable {
     public let name: String
-    /// Adresse seines Ollama-Servers.
+    /// Address of its Ollama server.
     public let address: String
 
     public var id: String { address }
@@ -16,11 +16,11 @@ public enum DiscoveryEvent: Sendable, Equatable {
     case failed(String)
 }
 
-/// Bonjour-Suche nach Freigaben. Die Angaben sind unbestätigt, erst der Code weist die Gegenseite aus.
+/// Bonjour search for shares. The records are unverified; only the code authenticates the other side.
 public enum ShareDiscovery {
     static let serviceType = "_lamawacht._tcp"
 
-    /// Beispiel: `macbook.local`. Bleibt auch bei wechselnder IP-Adresse gültig.
+    /// Example: `macbook.local`. Stays valid when the IP address changes.
     static var localHostName: String? {
         (SCDynamicStoreCopyLocalHostName(nil) as String?).map { $0 + ".local" }
     }
@@ -32,7 +32,7 @@ public enum ShareDiscovery {
         return NWListener.Service(type: serviceType, txtRecord: record)
     }
 
-    /// Sucht, bis der lesende Task abgebrochen wird. Dieser Mac selbst wird ausgelassen.
+    /// Searches until the consuming task is cancelled. Skips this Mac itself.
     public static func servers() -> AsyncStream<DiscoveryEvent> {
         AsyncStream { continuation in
             let browser = NWBrowser(for: .bonjourWithTXTRecord(type: serviceType, domain: nil), using: NWParameters())
@@ -42,7 +42,7 @@ public enum ShareDiscovery {
                           case .bonjour(let record) = result.metadata else { return nil }
                     return server(name: name, host: record["host"], port: record["port"])
                 }
-                // Derselbe Mac kann über mehrere Schnittstellen auftauchen.
+                // The same Mac can show up on several interfaces.
                 let unique = Dictionary(servers.map { ($0.address, $0) }, uniquingKeysWith: { a, _ in a })
                 continuation.yield(.found(unique.values.sorted { $0.name < $1.name }))
             }

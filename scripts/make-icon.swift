@@ -1,4 +1,4 @@
-// Zeichnet das App-Icon: swift scripts/make-icon.swift Resources/AppIcon.icns
+// Draws the app icon: swift scripts/make-icon.swift Resources/AppIcon.icns
 import AppKit
 
 func color(_ hex: Int, _ alpha: CGFloat = 1) -> NSColor {
@@ -27,7 +27,7 @@ func ear(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, lean: CGFloat) 
     return path
 }
 
-/// Zeichenfläche 1024 × 1024, Ursprung unten links.
+/// Canvas of 1024 × 1024, origin at the bottom left.
 func draw() {
     let tile = NSBezierPath(roundedRect: NSRect(x: 100, y: 100, width: 824, height: 824), xRadius: 186, yRadius: 186)
     NSGradient(starting: color(0x2B3A55), ending: color(0x10182A))!.draw(in: tile, angle: -90)

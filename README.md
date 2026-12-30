@@ -1,37 +1,37 @@
 # Lamawacht
 
-Native macOS-Menüleisten-App, die zeigt, was ein [Ollama](https://ollama.com)-Server gerade macht. SwiftUI, Swift 6, keine externen Abhängigkeiten.
+A native macOS menu bar app that shows what an [Ollama](https://ollama.com) server is doing right now. SwiftUI, Swift 6, no external dependencies.
 
-Lamawacht ist ein privates Projekt und steht in keiner Verbindung zu Ollama.
+Lamawacht (German for "llama watch") is a private project and is not affiliated with Ollama. The user interface is in German.
 
-## Funktionen
+## Features
 
-| Symbol | Bedeutung |
+| Icon | Meaning |
 |---|---|
-| grau | Ollama nicht erreichbar |
-| grün | erreichbar, kein Modell geladen |
-| orange | Modell geladen |
-| rot, pulsierend | generiert gerade |
+| grey | Ollama not reachable |
+| green | reachable, no model loaded |
+| orange | model loaded |
+| red, pulsing | generating |
 
-Popover und Fenster zeigen:
+The popover and the window show:
 
-- Ollama-Version und geladene Modelle mit Größe, GPU-Anteil, Kontextlänge und Restzeit, samt „Entladen“ mit Rückfrage
-- Live-Fortschritt der laufenden Anfrage: verarbeiteter Prompt in Prozent, erzeugte Token und Token/s
-- GPU-Auslastung und Arbeitsspeicher; mit [macmon](https://github.com/vladkens/macmon) zusätzlich die Leistung in Watt
-- Aktive Client-Verbindungen mit frei vergebbaren Namen je IP
-- Letzte Anfragen aus dem Ollama-Log (Zeit, Pfad, Status, Dauer, IP) mit Token-Zahlen für Ein- und Ausgabe
-- Installierte Modelle, auf Knopfdruck mit Update-Prüfung und Aktualisierung
+- Ollama version and loaded models with size, GPU share, context length and time until unload, plus an unload button with confirmation
+- Live progress of the running request: prompt processed in percent, generated tokens and tokens/s
+- GPU usage and memory; with [macmon](https://github.com/vladkens/macmon) also power draw in watts
+- Active client connections, with custom names per IP
+- Recent requests from the Ollama log (time, path, status, duration, IP) with input and output token counts
+- Installed models, with update check and update on demand
 
-Beim ersten Start prüft die App, welche Hilfsmittel vorhanden sind. Sie installiert nichts selbst.
+On first launch the app checks which tools are available. It never installs anything itself.
 
-## Voraussetzungen
+## Requirements
 
-- macOS 27 auf Apple Silicon
-- Xcode 27.3 oder neuer zum Bauen
-- Für alle Anzeigen: Ollama als Brew-Dienst auf demselben Mac (Log unter `/opt/homebrew/var/log/ollama.log`)
+- macOS 27 on Apple silicon
+- Xcode 27.3 or later to build
+- For all displays: Ollama running as a Homebrew service on the same Mac (log at `/opt/homebrew/var/log/ollama.log`)
 - Optional: `brew install macmon`
 
-## Bauen und starten
+## Build and run
 
 ```bash
 ./scripts/build-app.sh
@@ -41,51 +41,51 @@ Beim ersten Start prüft die App, welche Hilfsmittel vorhanden sind. Sie install
 open build/Lamawacht.app
 ```
 
-Das Skript signiert ad hoc. Eine andere Signatur wählt `CODESIGN_IDENTITY="Apple Development: …" ./scripts/build-app.sh`.
+The script signs ad hoc. To use another identity, run `CODESIGN_IDENTITY="Apple Development: …" ./scripts/build-app.sh`.
 
-Ein DMG zum Installieren auf einem anderen Mac erstellt:
+To create a DMG for installing on another Mac:
 
 ```bash
 ./scripts/make-dmg.sh
 ```
 
-Für „Bei der Anmeldung starten“ die App vorher nach `/Applications` kopieren. Kommt das DMG per Download oder AirDrop, blockiert macOS den ersten Start, weil die App nur ad hoc signiert ist. Freigeben unter Systemeinstellungen → Datenschutz & Sicherheit → „Dennoch öffnen“.
+Copy the app to `/Applications` before enabling "Bei der Anmeldung starten" (launch at login). If the DMG arrives by download or AirDrop, macOS blocks the first launch because the app is only signed ad hoc. Allow it under System Settings → Privacy & Security → "Open Anyway".
 
-## Entfernten Server überwachen
+## Monitoring a remote server
 
-In den Einstellungen die Adresse eintragen, zum Beispiel `http://192.0.2.10:11434`. Der Server muss dafür im Netz lauschen (`OLLAMA_HOST`). Damit sind Status, Modelle, Entladen und Aktualisieren möglich.
+Enter the address in the settings, for example `http://192.0.2.10:11434`. The server has to listen on the network (`OLLAMA_HOST`). This gives you status, models, unloading and updating.
 
-### Alle Anzeigen per Freigabe
+### All displays through sharing
 
-Verbindungen, Anfragen, Token, Live-Fortschritt und Hardware kennt nur der Ollama-Mac selbst. Läuft dort ebenfalls Lamawacht, kann es diese Daten weitergeben:
+Only the Ollama Mac itself knows about connections, requests, tokens, live progress and hardware. If Lamawacht runs there too, it can pass this data on:
 
-1. Auf dem Ollama-Mac: Einstellungen → „Messdaten dieses Macs freigeben“ einschalten und den Code kopieren.
-2. Auf dem anderen Mac: Einstellungen → „Suchen“ und den Ollama-Mac auswählen, oder seine Adresse eintragen. Dann den Code unter „Freigabe des Ollama-Macs“.
+1. On the Ollama Mac: open the settings, turn on "Messdaten dieses Macs freigeben" (share this Mac's measurements) and copy the code.
+2. On the other Mac: open the settings, click "Suchen" (search) and select the Ollama Mac, or enter its address. Then enter the code under "Freigabe des Ollama-Macs".
 
-Die Suche nutzt Bonjour und findet nur Macs im selben Netz, deren Freigabe eingeschaltet ist. macOS fragt dabei einmal nach dem Zugriff auf das lokale Netzwerk. Über Netzgrenzen hinweg die Adresse von Hand eintragen.
+The search uses Bonjour and only finds Macs on the same network that have sharing turned on. macOS asks once for access to the local network. Across network boundaries, enter the address manually.
 
-Die Freigabe ist standardmäßig aus und nutzt TCP-Port 11435. Beide Macs brauchen dieselbe Lamawacht-Version. Fragt die macOS-Firewall nach eingehenden Verbindungen, müssen sie erlaubt sein.
+Sharing is off by default and uses TCP port 11435. Both Macs should run the same version of Lamawacht. If the macOS firewall asks about incoming connections, they have to be allowed.
 
-### Ohne Freigabe
+### Without sharing
 
-**„Generiert gerade“ ist dann nur eingeschränkt erkennbar.** Ollama meldet das nicht über die API. Lamawacht erkennt nur die erste Anfrage nach dem Laden eines Modells und Anfragen, die länger dauern als die Haltezeit. Sonst bleibt das Symbol orange, und die App zeigt „Zuletzt aktiv vor …“.
+**"Generating" can then only be detected to a limited extent,** because Ollama does not report it through the API. Lamawacht only recognises the first request after a model was loaded, and requests that outlast the keep-alive time. Otherwise the icon stays orange and the app shows when the model was last active.
 
-## Datenschutz
+## Privacy
 
-- Prompts und Antworten werden nie angezeigt, gespeichert oder protokolliert. Aus dem Log wertet die App nur Zugriffszeilen, Slot-Marker, Fortschritt und Token-Zahlen aus; Query-Teile von Pfaden schneidet sie ab.
-- Verbindungen gehen nur zum eingestellten Ollama-Mac: zu Ollama und, falls ein Code eingetragen ist, zur Freigabe von Lamawacht. Einzige Ausnahme: „Auf Updates prüfen“ fragt `registry.ollama.ai` ab und überträgt dabei die Modellnamen, auch die selbst erstellter Modelle.
-- Die Freigabe überträgt nur, was die App selbst anzeigt, auch IP-Adressen und Programmnamen der Clients. Sie ist mit TLS und einem zufälligen 100-Bit-Code gesichert und nimmt keine Befehle an. Der Code liegt in den Einstellungen des Benutzers, nicht im Schlüsselbund. Wer ihn später erfährt, könnte früher mitgeschnittenen Verkehr entschlüsseln; „Neuer Code“ sperrt bisherige Macs aus.
-- Solange die Freigabe läuft, kündigt sie sich per Bonjour an. Im lokalen Netz sind dann der Name des Macs und der Ollama-Port sichtbar, nicht der Code. Gesucht wird nur auf Knopfdruck.
-- Beim Aktualisieren lädt Ollama das Modell herunter, nicht die App.
-- Keine Telemetrie, kein root. Die App läuft ohne Sandbox, weil sie `lsof`, `macmon` und das Log braucht.
+- Prompts and responses are never displayed, stored or logged. From the log, the app only evaluates access lines, slot markers, progress and token counts; it cuts off query strings.
+- Connections only go to the configured Ollama Mac: to Ollama and, if a code is entered, to the Lamawacht share. The only exception is the update check, which queries `registry.ollama.ai` on demand and transmits the model names, including those of models you created yourself.
+- Sharing only transmits what the app itself displays, including IP addresses and program names of clients. It is secured with TLS and a random 100-bit code and accepts no commands. The code is stored in the user's preferences, not in the keychain. Anyone who learns it later could decrypt traffic recorded earlier; "Neuer Code" (new code) locks out all previous Macs.
+- While sharing is on, it announces itself via Bonjour. The name of the Mac and the Ollama port are then visible on the local network, the code is not. The app only searches on demand.
+- When updating a model, Ollama downloads it, not the app.
+- No telemetry, no root. The app is not sandboxed because it needs `lsof`, `macmon` and the log.
 
-## Gut zu wissen
+## Good to know
 
-- Jede API-Abfrage erzeugt eine Zeile im Ollama-Log. Ist nichts geöffnet, fragt die App deshalb nur alle 5 s ab, sonst alle 1,5 s. Das sind im Hintergrund rund 17.000 Zeilen (etwa 1,5 MB) pro Tag.
-- Die Anfrageliste blendet Statusabfragen (`/api/ps`, `/api/tags`, `/api/version`) aus; umschaltbar in den Einstellungen.
-- Die Eingabe-Token zählen den ganzen Prompt, auch den Teil aus dem Cache; der Tooltip schlüsselt das auf. Überlappen sich Anfragen so, dass die Zuordnung unklar ist, fehlen die Zahlen.
-- Ollama meldet erzeugte Token erst nach einigen Sekunden und dann etwa alle 3 s, den Prompt-Anteil nur bei längeren Prompts. Die App zeigt diese Werte unverändert und schätzt nichts dazwischen.
-- „Nicht prüfbar“ heißt, dass es das Modell in der Ollama-Registry nicht gibt, etwa weil es selbst erstellt ist.
+- Every API call writes a line to the Ollama log. The app therefore polls only every 5 s while nothing is open, and every 1.5 s otherwise. In the background that adds up to about 17,000 lines (roughly 1.5 MB) per day.
+- The request list hides status polls (`/api/ps`, `/api/tags`, `/api/version`); this can be changed in the settings.
+- Input tokens count the whole prompt, including the part served from the cache; the tooltip shows the breakdown. If requests overlap in a way that makes the attribution unclear, the numbers are omitted.
+- Ollama reports generated tokens only after a few seconds and then about every 3 s, and the prompt fraction only for longer prompts. The app shows these values as they are and does not interpolate.
+- "Nicht prüfbar" (cannot be checked) means that the model does not exist in the Ollama registry, for example because you created it yourself.
 
 ## Tests
 
@@ -93,7 +93,7 @@ Die Freigabe ist standardmäßig aus und nutzt TCP-Port 11435. Beide Macs brauch
 swift test
 ```
 
-Zusätzlich gegen einen echten Server, nur lesend:
+Additionally against a real server, read-only:
 
 ```bash
 OLLAMA_TEST_HOST=http://127.0.0.1:11434 swift test

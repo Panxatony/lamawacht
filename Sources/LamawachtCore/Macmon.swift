@@ -1,9 +1,9 @@
 import Foundation
 
-/// Leistungswerte aus `macmon pipe`. Dafür gibt es keine öffentliche macOS-Schnittstelle.
+/// Power readings from `macmon pipe`. macOS has no public API for them.
 public struct PowerMetrics: Codable, Sendable, Equatable {
     public let gpuWatts: Double?
-    /// Leistung des gesamten Chips.
+    /// Power draw of the whole chip.
     public let chipWatts: Double?
 
     private enum CodingKeys: String, CodingKey {
@@ -15,7 +15,7 @@ public struct PowerMetrics: Codable, Sendable, Equatable {
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         gpuWatts = try c.decodeIfPresent(Double.self, forKey: .gpuPower)
-        // `all_power` heißt der Wert in macmon vor 0.12.
+        // macmon before 0.12 calls this value `all_power`.
         chipWatts = try c.decodeIfPresent(Double.self, forKey: .chipPower)
             ?? c.decodeIfPresent(Double.self, forKey: .allPower)
     }
@@ -34,7 +34,7 @@ public enum Macmon {
         searchPaths.first { FileManager.default.isExecutableFile(atPath: $0) }
     }
 
-    /// Startet `macmon pipe`. Wird der lesende Task abgebrochen, endet auch der Prozess.
+    /// Starts `macmon pipe`. Cancelling the consuming task also ends the process.
     public static func metrics(executable: String) -> AsyncStream<PowerMetrics> {
         AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
             let process = Process()

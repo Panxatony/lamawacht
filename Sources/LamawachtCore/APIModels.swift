@@ -1,16 +1,16 @@
 import Foundation
 
-/// Antwort von `GET /api/version`.
+/// Response of `GET /api/version`.
 struct VersionResponse: Decodable {
     let version: String
 }
 
-/// Antwort von `GET /api/ps`.
+/// Response of `GET /api/ps`.
 struct RunningModelsResponse: Decodable {
     let models: [RunningModel]
 }
 
-/// Antwort von `GET /api/tags`.
+/// Response of `GET /api/tags`.
 struct AvailableModelsResponse: Decodable {
     let models: [AvailableModel]
 }
@@ -18,7 +18,7 @@ struct AvailableModelsResponse: Decodable {
 public struct ModelDetails: Decodable, Sendable, Equatable {
     public let parameterSize: String?
     public let quantizationLevel: String?
-    /// Maximale Kontextlänge des Modells (nur in `/api/tags`).
+    /// Maximum context length of the model (only in `/api/tags`).
     public let contextLength: Int?
 
     enum CodingKeys: String, CodingKey {
@@ -28,19 +28,19 @@ public struct ModelDetails: Decodable, Sendable, Equatable {
     }
 }
 
-/// Ein geladenes Modell aus `/api/ps`.
+/// A loaded model from `/api/ps`.
 public struct RunningModel: Decodable, Sendable, Equatable, Identifiable {
     public let name: String
     public let size: Int64
     public let sizeVRAM: Int64
-    /// Tatsächlich belegte Kontextlänge.
+    /// Context length actually allocated.
     public let contextLength: Int?
     public let expiresAt: Date?
     public let details: ModelDetails?
 
     public var id: String { name }
 
-    /// Anteil des Modells im GPU-Speicher (0…1).
+    /// Share of the model held in GPU memory (0…1).
     public var vramFraction: Double {
         size > 0 ? min(1, Double(sizeVRAM) / Double(size)) : 0
     }
@@ -72,7 +72,7 @@ public struct RunningModel: Decodable, Sendable, Equatable, Identifiable {
     }
 }
 
-/// Ein installiertes Modell aus `/api/tags`.
+/// An installed model from `/api/tags`.
 public struct AvailableModel: Decodable, Sendable, Equatable, Identifiable {
     public let name: String
     public let size: Int64

@@ -11,8 +11,8 @@ public enum ShareClient {
     private static let maxMessage = 1 << 20
     private static let timeout = 10
 
-    /// Verbindet sich mit einer Freigabe. Der Strom endet mit der Verbindung;
-    /// Abbrechen des lesenden Tasks trennt sie.
+    /// Connects to a share. The stream ends with the connection;
+    /// cancelling the consuming task closes it.
     public static func events(host: String, port: UInt16 = ShareDefaults.port, code: ShareCode,
                               details: Bool) -> AsyncStream<ShareEvent> {
         AsyncStream { continuation in

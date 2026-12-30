@@ -10,14 +10,14 @@ public struct ShareStatus: Sendable, Equatable {
 
     public var phase = Phase.starting
     public var clients = 0
-    /// Ob ein Client Hardware und Verbindungen sehen will.
+    /// Whether any client wants hardware and connection data.
     public var wantsDetails = false
 
     public init() {}
 }
 
-/// Gibt Messdaten an andere Lamawacht-Instanzen weiter. Nur Senden: Eingehende Daten
-/// werden bis auf das Modus-Byte nicht ausgewertet, jedes weitere Byte trennt die Verbindung.
+/// Passes measurements on to other Lamawacht instances. Send-only: apart from the mode byte,
+/// incoming data is never interpreted, and any further byte closes the connection.
 public actor ShareServer {
     private static let maxClients = 8
     private static let handshakeTimeout = 10
@@ -31,7 +31,7 @@ public actor ShareServer {
         init(connection: NWConnection) { self.connection = connection }
     }
 
-    /// Netzwerk-Callbacks und Actor teilen sich eine Queue, daher ist `assumeIsolated` unten zulässig.
+    /// Network callbacks and the actor share one queue, which makes `assumeIsolated` below valid.
     private nonisolated let queue = DispatchSerialQueue(label: "lamawacht.share.server")
     public nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
@@ -49,7 +49,7 @@ public actor ShareServer {
         (statusUpdates, statusContinuation) = AsyncStream.makeStream()
     }
 
-    /// Mit `ollamaPort` kündigt sich die Freigabe per Bonjour im Netz an, solange sie läuft.
+    /// With `ollamaPort`, the share announces itself via Bonjour for as long as it runs.
     public func start(code: ShareCode, port: UInt16 = ShareDefaults.port, ollamaPort: Int? = nil) {
         guard listener == nil else { return }
         let parameters = shareParameters(code: code)
@@ -70,7 +70,7 @@ public actor ShareServer {
         }
     }
 
-    /// Beendet die Freigabe und trennt alle Clients. Der Server ist danach verbraucht.
+    /// Stops sharing and disconnects all clients. The server cannot be reused afterwards.
     public func stop() {
         listener?.cancel()
         listener = nil
@@ -135,7 +135,7 @@ public actor ShareServer {
         }
     }
 
-    /// Meldet sich nur, wenn der Client trennt oder unerlaubt weitersendet.
+    /// Only fires when the client disconnects or sends data it is not allowed to send.
     private func watchForEnd(_ id: ObjectIdentifier) {
         clients[id]?.connection.receive(minimumIncompleteLength: 1, maximumLength: 1) { [weak self] _, _, _, _ in
             self?.assumeIsolated { $0.drop(id) }
@@ -156,8 +156,8 @@ public actor ShareServer {
         status = next
     }
 
-    /// Sendet nur Änderungen und nie mehr als eine Nachricht gleichzeitig; ein langsamer
-    /// Client bekommt danach gleich den neuesten Stand.
+    /// Sends only changes and never more than one message at a time; a slow client
+    /// then gets the latest state right away.
     private func send(to client: Client) {
         guard let mode = client.mode, !client.isSending, var snapshot = current else { return }
         if mode == .compact {

@@ -5,13 +5,13 @@ public enum UpdateState: Sendable, Equatable {
     case checking
     case current
     case available
-    /// Selbst erstellt oder aus einer anderen Quelle.
+    /// Created locally or from another source.
     case notCheckable
     case failed(String)
 }
 
-/// Fragt die Ollama-Registry nach dem Stand eines Modells. Einzige Verbindung außerhalb des
-/// konfigurierten Hosts; nur auf Knopfdruck, übertragen wird nur der Modellname.
+/// Asks the Ollama registry for the state of a model. The only connection outside the
+/// configured host; only on demand, and only the model name is transmitted.
 public final class RegistryClient: Sendable {
     private static let registry = URL(string: "https://registry.ollama.ai")!
     private let session: URLSession
@@ -25,7 +25,7 @@ public final class RegistryClient: Sendable {
         session = URLSession(configuration: config, delegate: NoRedirects(), delegateQueue: nil)
     }
 
-    /// Der Digest aus `/api/tags` ist der SHA-256 des Manifests, das auch die Registry ausliefert.
+    /// The digest from `/api/tags` is the SHA-256 of the manifest that the registry serves as well.
     public func check(_ model: AvailableModel) async -> UpdateState {
         guard let local = model.digest, let url = Self.manifestURL(for: model.name) else { return .notCheckable }
         var request = URLRequest(url: url)
@@ -45,7 +45,7 @@ public final class RegistryClient: Sendable {
         }
     }
 
-    /// `name[:tag]` oder `namespace/name[:tag]`; andere Registries werden nicht abgefragt.
+    /// `name[:tag]` or `namespace/name[:tag]`; other registries are not queried.
     static func manifestURL(for name: String) -> URL? {
         guard let match = name.wholeMatch(of: /(?:([\w.-]+)\/)?([\w.-]+)(?::([\w.-]+))?/) else { return nil }
         let parts = [match.1.map(String.init) ?? "library", String(match.2), match.3.map(String.init) ?? "latest"]
@@ -54,7 +54,7 @@ public final class RegistryClient: Sendable {
     }
 }
 
-/// Fortschritt eines `POST /api/pull`, summiert über alle Teile.
+/// Progress of a `POST /api/pull`, summed over all layers.
 public struct PullProgress: Sendable, Equatable {
     struct Event: Decodable {
         let status: String?
@@ -71,7 +71,7 @@ public struct PullProgress: Sendable, Equatable {
 
     public var total: Int64 { layers.values.reduce(0) { $0 + $1.total } }
     public var completed: Int64 { layers.values.reduce(0) { $0 + $1.completed } }
-    /// `nil`, solange nichts übertragen wird (Manifest laden, prüfen, schreiben).
+    /// `nil` while nothing is being transferred (fetching the manifest, verifying, writing).
     public var fraction: Double? { total > 0 && completed < total ? Double(completed) / Double(total) : nil }
 
     mutating func apply(_ event: Event) throws {

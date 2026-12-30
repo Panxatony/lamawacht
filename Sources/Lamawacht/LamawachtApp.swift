@@ -39,7 +39,7 @@ struct LamawachtApp: App {
     }
 }
 
-/// Farbige Symbole für die Menüleiste. Als Template-Bild würde macOS sie einfärben.
+/// Coloured menu bar icons. macOS would tint a template image.
 @MainActor
 enum StatusIcon {
     private static var cache: [String: NSImage] = [:]

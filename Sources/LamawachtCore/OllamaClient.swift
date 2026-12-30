@@ -14,12 +14,12 @@ public enum OllamaError: LocalizedError, Equatable {
     }
 }
 
-/// Spricht ausschließlich mit dem konfigurierten Host: keine Weiterleitungen,
-/// kein Proxy, kein Cache, keine Cookies.
+/// Talks to the configured host only: no redirects,
+/// no proxy, no cache, no cookies.
 public final class OllamaClient: Sendable {
     public struct RunningSnapshot: Sendable {
         public let models: [RunningModel]
-        /// Uhrzeit des Servers laut `Date`-Header; gleicht abweichende Uhren aus.
+        /// Server time from the `Date` header; compensates for clock differences.
         public let serverDate: Date?
     }
 
@@ -38,7 +38,7 @@ public final class OllamaClient: Sendable {
         session = URLSession(configuration: config, delegate: NoRedirects(), delegateQueue: nil)
     }
 
-    /// Schließt offene Verbindungen; der Client ist danach nicht mehr nutzbar.
+    /// Closes open connections; the client cannot be used afterwards.
     public func invalidate() {
         session.invalidateAndCancel()
     }
@@ -57,7 +57,7 @@ public final class OllamaClient: Sendable {
         try await get("api/tags", as: AvailableModelsResponse.self).0.models
     }
 
-    /// Entlädt ein Modell. Es wird kein Prompt gesendet und die Antwort verworfen.
+    /// Unloads a model. Sends no prompt and discards the response.
     public func unload(model: String) async throws {
         struct Body: Encodable {
             let model: String
@@ -72,13 +72,13 @@ public final class OllamaClient: Sendable {
         try Self.check(response)
     }
 
-    /// Lädt die aktuelle Fassung eines Modells über Ollama. Abbrechen des Tasks bricht den Download ab;
-    /// bereits geladene Teile verwendet Ollama beim nächsten Versuch weiter.
+    /// Downloads the current version of a model through Ollama. Cancelling the task cancels the download;
+    /// Ollama reuses the parts already downloaded on the next attempt.
     public func pull(model: String, onProgress: @Sendable (PullProgress) async -> Void) async throws {
         struct Body: Encodable {
             let model: String
         }
-        // Beim Prüfen großer Dateien kommt lange keine Zeile.
+        // No line arrives for a long time while large files are being verified.
         var request = URLRequest(url: host.url.appending(path: "api/pull"), timeoutInterval: 900)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

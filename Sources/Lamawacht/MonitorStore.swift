@@ -24,23 +24,23 @@ enum ServerStatus: Equatable {
     }
 }
 
-/// Frei vergebener Name für eine Client-IP.
+/// User-defined name for a client IP.
 struct ClientName: Codable, Equatable, Identifiable {
     var id = UUID()
     var ip: String
     var name: String
 }
 
-/// Verbindung zur Freigabe einer anderen Lamawacht-Instanz.
+/// Connection to the share of another Lamawacht instance.
 enum RemoteLink: Equatable {
     case off, connecting, connected
     case failed(String)
 }
 
-/// Hält den Zustand der Oberfläche und steuert alle Abfragen.
+/// Holds the UI state and controls all polling.
 ///
-/// Ist nichts sichtbar, laufen nur eine seltene `/api/ps`-Abfrage und das Mitlesen des Logs.
-/// Jede API-Abfrage erzeugt eine Zeile im Ollama-Log, daher der größere Abstand.
+/// While nothing is visible, only an infrequent `/api/ps` poll and the log follower run.
+/// Every API call writes a line to the Ollama log, hence the longer interval.
 @MainActor @Observable
 final class MonitorStore {
     private static let visibleInterval = Duration.milliseconds(1500)
@@ -50,7 +50,7 @@ final class MonitorStore {
     private static let maxSharedRequests = 100
     private static let maxSharedPolls = 20
 
-    // MARK: Einstellungen
+    // MARK: Settings
 
     private(set) var host: OllamaHost
     var clientNames: [ClientName] {
@@ -60,7 +60,7 @@ final class MonitorStore {
         didSet { defaults.set(hidesStatusPolls, forKey: "hidesStatusPolls") }
     }
 
-    /// Gibt Messdaten dieses Macs an andere Lamawacht-Instanzen weiter. Standardmäßig aus.
+    /// Passes measurements of this Mac on to other Lamawacht instances. Off by default.
     var isSharing: Bool {
         didSet {
             guard isSharing != oldValue else { return }
@@ -68,14 +68,14 @@ final class MonitorStore {
             updateSharing()
         }
     }
-    /// Code der eigenen Freigabe.
+    /// Code of our own share.
     private(set) var shareCode: ShareCode
-    /// Codes fremder Freigaben je Host.
+    /// Codes of other shares, by host.
     private var remoteCodes: [String: String] {
         didSet { defaults.set(remoteCodes, forKey: "remoteCodes") }
     }
 
-    // MARK: Zustand
+    // MARK: State
 
     private(set) var shareStatus: ShareStatus?
     private(set) var remoteLink = RemoteLink.off
@@ -84,10 +84,10 @@ final class MonitorStore {
     private(set) var version: String?
     private(set) var runningModels: [RunningModel] = []
     private(set) var availableModels: [AvailableModel] = []
-    /// `nil`, wenn lsof nicht nutzbar ist.
+    /// `nil` if lsof is not usable.
     private(set) var connections: [ClientConnection]?
     private(set) var requests: [RequestEntry] = []
-    /// Laufende Anfragen laut Log; nur lokal bekannt.
+    /// Running requests from the log, local or received through a share.
     private(set) var progress: [RequestProgress] = []
     private(set) var isLogReadable = false
     private(set) var system: SystemMetrics?
@@ -100,7 +100,7 @@ final class MonitorStore {
     private(set) var pullErrors: [String: String] = [:]
     private(set) var isLocal: Bool
     private(set) var toolChecks: [ToolCheck] = []
-    /// Serverzeit minus lokale Zeit.
+    /// Server time minus local time.
     private(set) var clockOffset: TimeInterval = 0
     private var logSaysGenerating = false
     private var apiSaysGenerating = false
@@ -113,7 +113,7 @@ final class MonitorStore {
         else { .idle }
     }
 
-    /// Ob Log, Verbindungen und Hardware bekannt sind: lokal oder über eine Freigabe.
+    /// Whether log, connections and hardware are known: locally or through a share.
     var hasDetails: Bool { isLocal || remoteLink == .connected }
 
     var remoteCode: ShareCode? { remoteCodes[host.host].flatMap { ShareCode($0) } }
@@ -122,7 +122,7 @@ final class MonitorStore {
         hidesStatusPolls ? requests.filter { !$0.isStatusPoll } : requests
     }
 
-    // MARK: Intern
+    // MARK: Internals
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var client: OllamaClient
@@ -168,7 +168,7 @@ final class MonitorStore {
         restart()
     }
 
-    /// Übernimmt eine neue Adresse. `false`, wenn sie ungültig ist.
+    /// Applies a new address. `false` if it is invalid.
     func setHost(_ text: String) -> Bool {
         guard let new = OllamaHost(text) else { return false }
         guard new != host else { return true }
@@ -226,9 +226,9 @@ final class MonitorStore {
         }
     }
 
-    // MARK: Freigabe
+    // MARK: Sharing
 
-    /// Trennt alle verbundenen Macs; sie brauchen danach den neuen Code.
+    /// Disconnects all connected Macs; they need the new code afterwards.
     func renewShareCode() {
         shareCode = .random()
         defaults.set(shareCode.formatted, forKey: "shareCode")
@@ -236,7 +236,7 @@ final class MonitorStore {
         updateSharing()
     }
 
-    /// Speichert den Code für den eingestellten Host; leer entfernt ihn. `false`, wenn er ungültig ist.
+    /// Stores the code for the configured host; empty removes it. `false` if it is invalid.
     func setRemoteCode(_ text: String) -> Bool {
         if text.trimmingCharacters(in: .whitespaces).isEmpty {
             remoteCodes[host.host] = nil
@@ -250,7 +250,7 @@ final class MonitorStore {
         return true
     }
 
-    /// Freigegeben wird nur, was dieser Mac selbst misst, nie Daten eines entfernten Servers.
+    /// Shares only what this Mac measures itself, never data of a remote server.
     private func updateSharing() {
         guard isSharing, isLocal else { return stopSharing() }
         guard server == nil else { return }
@@ -290,7 +290,7 @@ final class MonitorStore {
             system: system, power: power, connections: connections))
     }
 
-    /// Hält die Verbindung zur Freigabe des Ollama-Macs und baut sie bei Bedarf neu auf.
+    /// Keeps the connection to the Ollama Mac's share alive and re-establishes it when needed.
     private func followRemote(_ code: ShareCode, details: Bool) async {
         while !Task.isCancelled {
             if remoteLink == .off { remoteLink = .connecting }
@@ -331,11 +331,11 @@ final class MonitorStore {
         isLogReadable = false
     }
 
-    // MARK: Modell-Updates
+    // MARK: Model updates
 
     var isCheckingUpdates: Bool { updateStates.values.contains(.checking) }
 
-    /// Vergleicht alle Modelle mit der Ollama-Registry. Läuft nur auf Knopfdruck.
+    /// Compares all models with the Ollama registry. Runs only on demand.
     func checkForUpdates() {
         updateCheck?.cancel()
         let models = availableModels
@@ -364,7 +364,7 @@ final class MonitorStore {
             } catch {
                 failure = error.localizedDescription
             }
-            // Abgebrochen: cancelUpdate oder setHost haben schon aufgeräumt.
+            // Cancelled: cancelUpdate or setHost has already cleaned up.
             guard !Task.isCancelled else { return }
             pullTasks[name] = nil
             pulls[name] = nil
@@ -384,7 +384,7 @@ final class MonitorStore {
         if pulls[name] != nil, !Task.isCancelled { pulls[name] = progress }
     }
 
-    // MARK: Abfragen
+    // MARK: Polling
 
     private func restart() {
         tasks.forEach { $0.cancel() }
@@ -408,7 +408,7 @@ final class MonitorStore {
         while !Task.isCancelled {
             await refreshModels()
             if visible, isReachable { await refreshDetails() }
-            // Nach einem Fehlschlag schneller nachfassen, um ihn zu bestätigen.
+            // After a failure, retry sooner to confirm it.
             let retry = failures == 1
             try? await Task.sleep(for: visible || retry ? Self.visibleInterval : Self.hiddenInterval,
                                   tolerance: .milliseconds(visible ? 100 : 1000))
@@ -425,7 +425,7 @@ final class MonitorStore {
             assign(\.lastActivity, detector.lastActivity)
             assign(\.runningModels, snapshot.models)
             if let serverDate = snapshot.serverDate {
-                // Der Header hat nur Sekundenauflösung; kleine Abweichungen sind Rauschen.
+                // The header only has a resolution of one second; small differences are noise.
                 let offset = serverDate.timeIntervalSince(now)
                 assign(\.clockOffset, abs(offset) < 2 ? 0 : offset.rounded())
             }
@@ -450,7 +450,7 @@ final class MonitorStore {
         updatePulse()
     }
 
-    /// Version und Modellliste ändern sich selten; alle 30 s genügt.
+    /// Version and model list rarely change; every 30 s is enough.
     private func refreshDetails() async {
         if let last = lastDetails, last.duration(to: .now) < .seconds(30) { return }
         let version = try? await client.version()
@@ -466,7 +466,7 @@ final class MonitorStore {
     private func followLog() async {
         while !Task.isCancelled {
             let update = await tailer.poll()
-            // Auch bei Abbruch übernehmen: Diese Bytes liefert der Tailer kein zweites Mal.
+            // Apply even when cancelled: the tailer does not deliver these bytes again.
             guard isLocal else { return }
             assign(\.isLogReadable, update != nil)
             assign(\.logSaysGenerating, update?.isGenerating ?? false)
@@ -515,7 +515,7 @@ final class MonitorStore {
         }
     }
 
-    /// Schreibt nur echte Änderungen, damit SwiftUI nicht unnötig neu zeichnet.
+    /// Writes only real changes so that SwiftUI does not redraw needlessly.
     private func assign<T: Equatable>(_ path: ReferenceWritableKeyPath<MonitorStore, T>, _ value: T) {
         if self[keyPath: path] != value { self[keyPath: path] = value }
     }

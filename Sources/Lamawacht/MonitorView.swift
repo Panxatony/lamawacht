@@ -35,7 +35,7 @@ struct MonitorView: View {
         .background(WindowVisibility { store.setVisible($0, window: $1) })
     }
 
-    // MARK: Kopf und Fuß
+    // MARK: Header and footer
 
     private var header: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -73,7 +73,7 @@ struct MonitorView: View {
         .labelStyle(.iconOnly).buttonStyle(.borderless)
     }
 
-    // MARK: Abschnitte
+    // MARK: Sections
 
     private var remoteHint: String {
         switch store.remoteLink {
@@ -136,7 +136,7 @@ struct MonitorView: View {
                                 .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                         }
                     }
-                    // Eigene Rückfrage statt Dialog: Ein Dialog würde das Popover schließen.
+                    // Inline confirmation instead of a dialog: a dialog would close the popover.
                     if confirming == model.name {
                         HStack {
                             Text("Wirklich entladen?").font(.callout)
@@ -259,7 +259,7 @@ struct MonitorView: View {
     }
 }
 
-// MARK: Bausteine
+// MARK: Components
 
 private struct Section<Content: View>: View {
     let title: String
@@ -362,7 +362,7 @@ private struct ClientLabel: View {
     }
 }
 
-/// Meldet, ob das umgebende Fenster wirklich zu sehen ist (auch verdeckt zählt als unsichtbar).
+/// Reports whether the enclosing window can really be seen (fully covered counts as invisible).
 private struct WindowVisibility: NSViewRepresentable {
     let onChange: (Bool, ObjectIdentifier) -> Void
 
@@ -394,7 +394,7 @@ private struct WindowVisibility: NSViewRepresentable {
         }
 
         func report(_ visible: Bool) {
-            // Nicht während eines laufenden View-Updates den Zustand ändern.
+            // Do not change state during a running view update.
             let id = ObjectIdentifier(self)
             Task { onChange(visible, id) }
         }

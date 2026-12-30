@@ -1,5 +1,5 @@
 #!/bin/sh
-# Baut die App und verpackt sie als "build/Lamawacht-<Version>.dmg".
+# Builds the app and packages it as "build/Lamawacht-<version>.dmg".
 set -eu
 cd "$(dirname "$0")/.."
 
@@ -13,4 +13,4 @@ ditto build/Lamawacht.app "$STAGE/Lamawacht.app"
 ln -s /Applications "$STAGE/Applications"
 hdiutil create -volname Lamawacht -srcfolder "$STAGE" -fs HFS+ -format UDZO -ov "$DMG" >/dev/null
 hdiutil verify "$DMG" >/dev/null 2>&1
-echo "Fertig: $DMG"
+echo "Done: $DMG"

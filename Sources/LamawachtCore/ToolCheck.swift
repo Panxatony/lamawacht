@@ -1,13 +1,13 @@
 import Foundation
 
-/// Prüft, welche externen Hilfsmittel vorhanden sind. Installiert selbst nichts.
+/// Checks which external tools are available. Never installs anything itself.
 public struct ToolCheck: Sendable, Equatable, Identifiable {
     public let name: String
     public let purpose: String
     public let isAvailable: Bool
-    /// Was der Nutzer tun kann, wenn es fehlt.
+    /// What the user can do if it is missing.
     public let hint: String
-    /// Kopierbarer Befehl, falls es einen gibt.
+    /// Command to copy, if there is one.
     public let command: String?
 
     public var id: String { name }

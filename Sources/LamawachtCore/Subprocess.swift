@@ -1,7 +1,7 @@
 import Foundation
 
 enum Subprocess {
-    /// Führt ein Programm ohne Shell aus und liefert stdout; stderr wird verworfen.
+    /// Runs a program without a shell and returns stdout; stderr is discarded.
     static func output(of executable: String, _ arguments: [String], timeout: TimeInterval = 5) async -> Data? {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {

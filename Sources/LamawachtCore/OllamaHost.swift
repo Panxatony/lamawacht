@@ -1,6 +1,6 @@
 import Foundation
 
-/// Geprüfte Basisadresse eines Ollama-Servers.
+/// Validated base address of an Ollama server.
 public struct OllamaHost: Sendable, Equatable {
     public static let defaultAddress = "http://127.0.0.1:11434"
 
@@ -8,7 +8,7 @@ public struct OllamaHost: Sendable, Equatable {
     public let host: String
     public let port: Int
 
-    /// Akzeptiert auch Eingaben ohne Schema oder Port und verwirft Pfade.
+    /// Also accepts input without scheme or port, and drops paths.
     public init?(_ input: String) {
         var text = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return nil }
@@ -29,7 +29,7 @@ public struct OllamaHost: Sendable, Equatable {
         self.port = port
     }
 
-    /// Ob der Server auf diesem Mac läuft. Nur dann sind lsof, Log und macmon aussagekräftig.
+    /// Whether the server runs on this Mac. Only then are lsof, the log and macmon meaningful.
     public var isLocal: Bool {
         if host == "localhost" || host == "::1" || host.hasPrefix("127.") { return true }
         if host == ProcessInfo.processInfo.hostName.lowercased() { return true }

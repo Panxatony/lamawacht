@@ -1,10 +1,10 @@
 import Foundation
 
-/// Eine bestehende TCP-Verbindung eines Clients zu Ollama.
+/// An established TCP connection from a client to Ollama.
 public struct ClientConnection: Codable, Sendable, Equatable, Identifiable {
     public let ip: String
     public let port: Int
-    /// Programmname; nur bei Clients auf diesem Mac bekannt.
+    /// Program name; only known for clients on this Mac.
     public let process: String?
 
     public var id: String { "\(ip)#\(port)" }
@@ -13,15 +13,15 @@ public struct ClientConnection: Codable, Sendable, Equatable, Identifiable {
 public enum ConnectionScanner {
     public static let lsofPath = "/usr/sbin/lsof"
 
-    /// `nil`, wenn lsof nicht ausgeführt werden konnte.
+    /// `nil` if lsof could not be run.
     public static func scan(port: Int) async -> [ClientConnection]? {
         let arguments = ["-nP", "-iTCP:\(port)", "-sTCP:ESTABLISHED", "-Fpcn"]
         guard let data = await Subprocess.output(of: lsofPath, arguments) else { return nil }
         return parse(String(decoding: data, as: UTF8.self), port: port, ownPID: getpid())
     }
 
-    /// Wertet die feldweise Ausgabe (`-F pcn`) aus. Gezählt wird die Serverseite;
-    /// die Clientseite liefert bei lokalen Verbindungen nur den Programmnamen.
+    /// Parses the field output (`-F pcn`). The server side is what counts;
+    /// for local connections, the client side only contributes the program name.
     static func parse(_ output: String, port: Int, ownPID: Int32) -> [ClientConnection] {
         struct Peer: Hashable {
             let ip: String

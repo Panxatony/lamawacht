@@ -21,15 +21,15 @@ private let chat = #"[GIN] 2026/12/30 - 20:09:45 | 200 |   17.21s | 192.0.2.20 |
     @Test func stripsQueryAndIgnoresOtherLines() {
         var parser = LogParser()
         let text = """
-        time=2026-12-30T20:00:00 level=DEBUG msg="prompt" prompt="geheim [GIN] 2026/12/30"
-        geheimer Text
-        [GIN] 2026/12/30 - 20:09:45 | 200 | 4ms | ::1 | GET "/api/tags?q=geheim"
+        time=2026-12-30T20:00:00 level=DEBUG msg="prompt" prompt="secret [GIN] 2026/12/30"
+        secret text
+        [GIN] 2026/12/30 - 20:09:45 | 200 | 4ms | ::1 | GET "/api/tags?q=secret"
 
         """
         let entries = parser.consume(Data(text.utf8))
         #expect(entries.map(\.path) == ["/api/tags"])
         #expect(entries.first?.isStatusPoll == true)
-        #expect(!String(describing: parser).contains("geheim"))
+        #expect(!String(describing: parser).contains("secret"))
     }
 
     @Test func pollsDoNotPushOutRequests() {
@@ -82,7 +82,7 @@ private let chat = #"[GIN] 2026/12/30 - 20:09:45 | 200 |   17.21s | 192.0.2.20 |
         "slot launch_slot_: id  \(slot) | task \(task) | processing task, is_child = 0\n"
     }
 
-    /// Zeilen im Format von llama-server (Ollama 0.40.24).
+    /// Lines in the format of llama-server (Ollama 0.40.24).
     private func finish(_ slot: Int, _ task: Int, output: Int = 300) -> String {
         """
         slot   operator(): id  \(slot) | task \(task) | new prompt, n_ctx_slot = 4096, n_keep = 4, task.n_tokens = 20
@@ -105,7 +105,7 @@ private let chat = #"[GIN] 2026/12/30 - 20:09:45 | 200 |   17.21s | 192.0.2.20 |
         #expect(usage.cached == 19)
     }
 
-    /// Echte Zeilen einer langen Anfrage (Ollama 0.40.24), nur Zahlen.
+    /// Real lines of a long request (Ollama 0.40.24), numbers only.
     @Test func followsProgress() {
         var parser = LogParser()
         func feed(_ line: String) -> [RequestProgress.Phase] {
@@ -176,7 +176,7 @@ private let chat = #"[GIN] 2026/12/30 - 20:09:45 | 200 |   17.21s | 192.0.2.20 |
 }
 
 @Suite struct MacmonTests {
-    /// Gekürztes Beispiel aus der macmon-Dokumentation.
+    /// Shortened example from the macmon documentation.
     static let current = #"{"memory":{"ram_total":25769803776,"ram_usage":20985479168,"swap_total":0,"swap_usage":0},"gpu_active_ratio":0.09,"gpu_power":0.017452,"chip_power":1.413055,"all_power":1.413055}"#
     static let legacy = #"{"memory":{"ram_total":100,"ram_usage":50},"gpu_usage":[461,0.25],"gpu_power":1.5,"all_power":3.5}"#
 
@@ -217,7 +217,7 @@ private let chat = #"[GIN] 2026/12/30 - 20:09:45 | 200 |   17.21s | 192.0.2.20 |
 
 @Suite struct ToolCheckTests {
     @Test func reportsMissingLog() {
-        let checks = ToolCheck.run(logPath: "/gibt/es/nicht")
+        let checks = ToolCheck.run(logPath: "/does/not/exist")
         #expect(checks.first { $0.name == "Ollama-Log" }?.isAvailable == false)
         #expect(checks.first { $0.name == "lsof" }?.isAvailable == true)
     }

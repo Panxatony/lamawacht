@@ -27,7 +27,7 @@ enum Format {
 
     static func expiry(_ date: Date, now: Date) -> String {
         let rest = date.timeIntervalSince(now)
-        // keep_alive -1 ergibt ein Datum in ferner Zukunft.
+        // keep_alive -1 results in a date in the distant future.
         if rest > 365 * 86400 { return "Bleibt dauerhaft geladen" }
         if rest <= 0 { return "Haltezeit abgelaufen, wird nach der laufenden Anfrage entladen" }
         return "Entladen in \(clock(rest))"

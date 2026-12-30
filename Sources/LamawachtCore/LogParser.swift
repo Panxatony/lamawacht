@@ -1,24 +1,24 @@
 import Foundation
 
-/// Token-Zahlen einer Anfrage.
+/// Token counts of a request.
 public struct TokenUsage: Codable, Sendable, Equatable {
-    /// Gesamte Eingabe, einschließlich der Token aus dem Prompt-Cache.
+    /// Total input, including tokens served from the prompt cache.
     public let input: Int
-    /// Davon wirklich neu berechnet.
+    /// The part that was actually computed.
     public let evaluated: Int
     public let output: Int
-    /// Ausgabegeschwindigkeit in Token pro Sekunde.
+    /// Output speed in tokens per second.
     public let outputRate: Double?
 
     public var cached: Int { max(0, input - evaluated) }
 }
 
-/// Stand einer laufenden Rechnung, so wie llama-server ihn zuletzt gemeldet hat.
+/// State of a running computation, as last reported by llama-server.
 public struct RequestProgress: Codable, Sendable, Equatable, Identifiable {
     public enum Phase: Codable, Sendable, Equatable {
-        /// Der Prompt wird verarbeitet. Bei kurzen Prompts meldet das Log keinen Anteil.
+        /// The prompt is being processed. For short prompts the log reports no fraction.
         case prompt(fraction: Double?, rate: Double?)
-        /// Die Ausgabe läuft. Zahlen kommen erst nach einigen Sekunden, dann etwa alle 3 s.
+        /// Output is being generated. Numbers arrive after a few seconds, then about every 3 s.
         case output(tokens: Int?, rate: Double?)
     }
 
@@ -26,7 +26,7 @@ public struct RequestProgress: Codable, Sendable, Equatable, Identifiable {
     public let phase: Phase
 }
 
-/// Metadaten einer abgeschlossenen Anfrage. Inhalte kommen hier bewusst nicht vor.
+/// Metadata of a finished request. Deliberately contains no content.
 public struct RequestEntry: Codable, Sendable, Equatable, Identifiable {
     public let id: Int
     public let date: Date
@@ -35,24 +35,24 @@ public struct RequestEntry: Codable, Sendable, Equatable, Identifiable {
     public let clientIP: String
     public let method: String
     public let path: String
-    /// `nil`, wenn das Log keine Zahlen enthält oder die Zuordnung nicht eindeutig ist.
+    /// `nil` if the log has no numbers or they cannot be attributed unambiguously.
     public let tokens: TokenUsage?
 
-    /// Anfragen, bei denen ein Modell rechnet.
+    /// Requests that make a model compute.
     static func isInference(method: String, path: String) -> Bool {
         method == "POST" && ["/api/chat", "/api/generate", "/api/embed", "/api/embeddings", "/v1/chat/completions",
                              "/v1/completions", "/v1/responses", "/v1/messages", "/v1/embeddings"].contains(path)
     }
 
-    /// Reine Statusabfragen, wie sie auch dieser Monitor selbst erzeugt.
+    /// Plain status polls, such as the ones this monitor generates itself.
     public var isStatusPoll: Bool {
         method == "HEAD" || (method == "GET" && ["/", "/api/ps", "/api/version", "/api/tags"].contains(path))
     }
 }
 
 extension [RequestEntry] {
-    /// Kürzt eine Liste (neueste zuerst). Statusabfragen haben ein eigenes, kleineres Limit:
-    /// Der Monitor erzeugt sie laufend und würde sonst die echten Anfragen verdrängen.
+    /// Trims a list (newest first). Status polls have their own, smaller limit:
+    /// the monitor generates them constantly and would otherwise push out the real requests.
     public func trimmed(requests: Int, polls: Int) -> [RequestEntry] {
         var requests = requests
         var polls = polls
@@ -64,8 +64,8 @@ extension [RequestEntry] {
     }
 }
 
-/// Liest aus dem Ollama-Log nur GIN-Zugriffszeilen sowie Start-/Stopp-Marker,
-/// Fortschritt und Token-Zahlen der Rechen-Slots. Alles andere wird sofort verworfen.
+/// Reads only GIN access lines plus start/stop markers, progress and token counts
+/// of the compute slots from the Ollama log. Everything else is discarded immediately.
 public struct LogParser: Sendable {
     private struct Slot: Hashable {
         let id: Int
@@ -81,7 +81,7 @@ public struct LogParser: Sendable {
         var phase = RequestProgress.Phase.prompt(fraction: nil, rate: nil)
     }
 
-    /// Fertig gerechnet, wartet auf die zugehörige Zugriffszeile.
+    /// Finished computing, waiting for its access line.
     private struct Finished {
         let usage: TokenUsage?
         let time: TimeInterval
@@ -94,7 +94,7 @@ public struct LogParser: Sendable {
 
     public var isGenerating: Bool { !activeSlots.isEmpty }
 
-    /// Laufende Rechnungen, die älteste zuerst.
+    /// Running computations, oldest first.
     public var progress: [RequestProgress] {
         activeSlots.sorted { ($0.key.task, $0.key.id) < ($1.key.task, $1.key.id) }
             .map { RequestProgress(id: "\($0.key.id)-\($0.key.task)", phase: $0.value.phase) }
@@ -102,7 +102,7 @@ public struct LogParser: Sendable {
 
     public init() {}
 
-    /// Verarbeitet neue Bytes und gibt die darin abgeschlossenen Anfragen zurück.
+    /// Processes new bytes and returns the requests completed in them.
     public mutating func consume(_ data: Data) -> [RequestEntry] {
         var entries: [RequestEntry] = []
         partial.append(data)
@@ -110,12 +110,12 @@ public struct LogParser: Sendable {
             if let entry = parse(line: partial[partial.startIndex..<newline]) { entries.append(entry) }
             partial = partial[partial.index(after: newline)...]
         }
-        // Überlange Zeilen sind nie eine der gesuchten; nicht im Speicher halten.
+        // Overlong lines are never relevant; do not keep them in memory.
         partial = partial.count > 4096 ? Data([0x3F]) : Data(partial)
         return entries
     }
 
-    /// Nach Log-Rotation oder wenn kein Modell mehr geladen ist.
+    /// After log rotation, or when no model is loaded any more.
     public mutating func resetActivity() {
         activeSlots = [:]
         finished = []
@@ -147,7 +147,7 @@ public struct LogParser: Sendable {
                                    hour: Int(m.4), minute: Int(m.5), second: Int(m.6))
         guard let date = Calendar(identifier: .gregorian).date(from: parts) else { return nil }
         nextID += 1
-        // Query-Teile könnten Nutzdaten enthalten und werden abgeschnitten.
+        // Query strings could contain user data and are cut off.
         let path = String(m.11.prefix { $0 != "?" })
         let method = String(m.10)
         let tokens = RequestEntry.isInference(method: method, path: path) ? takeUsage(duration: duration) : nil
@@ -155,8 +155,8 @@ public struct LogParser: Sendable {
                             clientIP: normalizedIP(String(m.9)), method: method, path: path, tokens: tokens)
     }
 
-    /// Die Zugriffszeile nennt keinen Slot, folgt aber direkt auf dessen Ende. Eindeutig ist das nur,
-    /// wenn genau eine Rechnung wartet, die auch in die Dauer der Anfrage passt.
+    /// The access line names no slot but directly follows its end. That is only unambiguous
+    /// if exactly one computation is waiting and it fits into the duration of the request.
     private mutating func takeUsage(duration: TimeInterval) -> TokenUsage? {
         defer { finished = [] }
         guard finished.count == 1, finished[0].time <= duration + 0.1 else { return nil }
@@ -170,7 +170,7 @@ public struct LogParser: Sendable {
         let text = line[m.range.upperBound...]
 
         if text.hasPrefix("processing task") {
-            // Reste einer Anfrage ohne Zugriffszeile nicht der nächsten zuschreiben.
+            // Do not attribute leftovers of a request without an access line to the next one.
             if activeSlots.isEmpty { finished = [] }
             activeSlots[slot] = Work()
         } else if text.hasPrefix("stop processing") {
@@ -186,7 +186,7 @@ public struct LogParser: Sendable {
         } else if let p = text.prefixMatch(of: /prompt processing, .*progress = ([\d.]+), .*\/ ([\d.]+) tokens per second/) {
             activeSlots[slot]?.phase = .prompt(fraction: Double(p.1), rate: Double(p.2))
         } else if text.hasPrefix("init sampler") {
-            // Kommt, sobald der Prompt vollständig eingereiht ist.
+            // Logged once the whole prompt has been queued.
             activeSlots[slot]?.phase = .output(tokens: nil, rate: nil)
         } else if let g = text.prefixMatch(of: /n_gen =\s+(\d+), tg =\s+([\d.]+) t\/s/) {
             activeSlots[slot]?.phase = .output(tokens: Int(g.1), rate: Double(g.2))
@@ -203,7 +203,7 @@ public struct LogParser: Sendable {
     }
 }
 
-/// Entfernt IPv6-Klammern und das Präfix IPv4-kompatibler Adressen.
+/// Strips IPv6 brackets and the prefix of IPv4-mapped addresses.
 func normalizedIP(_ text: String) -> String {
     var ip = text.trimmingCharacters(in: CharacterSet(charactersIn: "[]")).lowercased()
     if ip.hasPrefix("::ffff:"), ip.contains(".") { ip.removeFirst(7) }

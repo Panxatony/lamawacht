@@ -1,6 +1,6 @@
 import Foundation
 
-/// Verfolgt das Ollama-Log. Erkennt Rotation und Kürzen und liest nur neue Bytes.
+/// Follows the Ollama log. Detects rotation and truncation and reads only new bytes.
 public actor LogTailer {
     public struct Update: Sendable {
         public let entries: [RequestEntry]
@@ -9,7 +9,7 @@ public actor LogTailer {
     }
 
     public static let defaultPath = "/opt/homebrew/var/log/ollama.log"
-    /// So weit wird beim Start zurückgelesen.
+    /// How far to read back on start.
     private static let initialWindow: UInt64 = 1 << 20
     private static let chunkSize = 1 << 18
 
@@ -23,7 +23,7 @@ public actor LogTailer {
         self.path = path
     }
 
-    /// Liest alles seit dem letzten Aufruf. `nil`, wenn das Log nicht lesbar ist.
+    /// Reads everything since the last call. `nil` if the log is not readable.
     public func poll() -> Update? {
         var info = stat()
         guard stat(path, &info) == 0 else {
@@ -63,7 +63,7 @@ public actor LogTailer {
         return Update(entries: entries, isGenerating: parser.isGenerating, progress: parser.progress)
     }
 
-    /// Ohne geladenes Modell kann nichts mehr rechnen (z. B. nach einem Absturz des Runners).
+    /// Nothing can be computing without a loaded model (e.g. after the runner crashed).
     public func resetActivity() {
         parser.resetActivity()
     }

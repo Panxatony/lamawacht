@@ -16,7 +16,7 @@ import Testing
                              connections: [ClientConnection(ip: "192.0.2.20", port: 5000, process: nil)])
     }
 
-    /// Startet einen Server auf einem freien Port nur für diesen Test.
+    /// Starts a server on a free port for this test only.
     private func startServer() async throws -> (ShareServer, UInt16) {
         let server = ShareServer()
         await server.start(code: code, port: 0)
@@ -57,8 +57,8 @@ import Testing
     }
 
     @Test func validatesDiscoveredServers() {
-        #expect(ShareDiscovery.server(name: "Mac", host: "anderer-mac.local", port: "11434")
-            == DiscoveredServer(name: "Mac", address: "http://anderer-mac.local:11434"))
+        #expect(ShareDiscovery.server(name: "Mac", host: "other-mac.local", port: "11434")
+            == DiscoveredServer(name: "Mac", address: "http://other-mac.local:11434"))
         #expect(ShareDiscovery.server(name: "Mac", host: ShareDiscovery.localHostName, port: "11434") == nil)
         for (host, port) in [(nil, "1"), ("example.com", "80"), ("a@b.local", "80"), ("mac.local", nil), ("mac.local", "99999")] as [(String?, String?)] {
             #expect(ShareDiscovery.server(name: "Mac", host: host, port: port) == nil)
@@ -97,7 +97,7 @@ import Testing
         }
         connection.cancel()
         await server.stop()
-        // Höchstens eine kurze TLS-Fehlermeldung, nie Nutzdaten.
+        // At most a short TLS alert, never payload.
         #expect(data.count < 16)
         #expect(!String(decoding: data, as: UTF8.self).contains("api"))
     }

@@ -2,10 +2,10 @@ import CryptoKit
 import Foundation
 import Network
 
-/// Zugangscode der Freigabe: 20 zufällige Zeichen, also 100 Bit.
+/// Access code of a share: 20 random characters, i.e. 100 bits.
 ///
-/// Die Länge ist nötig, weil sich ein kurzer Code aus einem mitgeschnittenen
-/// Verbindungsaufbau durch Ausprobieren ermitteln ließe.
+/// The length is necessary because a short code could be brute-forced
+/// from a recorded handshake.
 public struct ShareCode: Sendable, Equatable {
     private static let alphabet = Array("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
     private static let length = 20
@@ -13,7 +13,7 @@ public struct ShareCode: Sendable, Equatable {
     private let characters: String
 
     public static func random() -> ShareCode {
-        // Swifts Standardgenerator ist kryptografisch sicher.
+        // Swift's default generator is cryptographically secure.
         ShareCode(characters: String((0..<length).map { _ in alphabet.randomElement()! }))
     }
 
@@ -21,7 +21,7 @@ public struct ShareCode: Sendable, Equatable {
         self.characters = characters
     }
 
-    /// Verzeiht Kleinschreibung, Trennzeichen und die Verwechslung von O/0 und I, L/1.
+    /// Tolerates lowercase, separators, and mixing up O/0 and I, L/1.
     public init?(_ input: String) {
         let text = input.uppercased().filter { $0.isLetter || $0.isNumber }
             .replacing("O", with: "0").replacing("I", with: "1").replacing("L", with: "1")
@@ -29,7 +29,7 @@ public struct ShareCode: Sendable, Equatable {
         characters = text
     }
 
-    /// In Vierergruppen, zum Ablesen.
+    /// In groups of four, for reading aloud or typing.
     public var formatted: String {
         stride(from: 0, to: Self.length, by: 4)
             .map { String(characters.dropFirst($0).prefix(4)) }.joined(separator: "-")
@@ -41,9 +41,9 @@ public struct ShareCode: Sendable, Equatable {
     }
 }
 
-/// Alles, was eine Freigabe überträgt: dieselben Metadaten, die die App lokal anzeigt.
+/// Everything a share transmits: the same metadata the app shows locally.
 public struct ShareSnapshot: Codable, Sendable, Equatable {
-    /// `nil` heißt: unverändert seit der letzten Nachricht.
+    /// `nil` means unchanged since the last message.
     public var requests: [RequestEntry]?
     public var progress: [RequestProgress]
     public var isGenerating: Bool
@@ -64,11 +64,11 @@ public struct ShareSnapshot: Codable, Sendable, Equatable {
     }
 }
 
-/// Das einzige Byte, das ein Client je sendet.
+/// The only byte a client ever sends.
 enum ShareMode: UInt8 {
-    /// Nur Anfragen und Fortschritt, solange beim Client nichts sichtbar ist.
+    /// Requests and progress only, while nothing is visible on the client.
     case compact = 0x63
-    /// Zusätzlich Hardware und Verbindungen.
+    /// Hardware and connections as well.
     case full = 0x66
 }
 
@@ -76,8 +76,8 @@ public enum ShareDefaults {
     public static let port: UInt16 = 11435
 }
 
-/// TLS 1.2 mit vorab geteiltem Schlüssel: Beide Seiten müssen den Code kennen,
-/// bevor ein einziges Byte Nutzdaten fließt. Zertifikate sind nicht im Spiel.
+/// TLS 1.2 with a pre-shared key: both sides must know the code
+/// before a single byte of payload is exchanged. No certificates involved.
 func shareParameters(code: ShareCode) -> NWParameters {
     let tls = NWProtocolTLS.Options()
     let options = tls.securityProtocolOptions
@@ -91,7 +91,7 @@ func shareParameters(code: ShareCode) -> NWParameters {
     let tcp = NWProtocolTCP.Options()
     tcp.noDelay = true
     tcp.connectionTimeout = 5
-    // Erkennt schlafende oder verschwundene Gegenstellen.
+    // Detects peers that went to sleep or disappeared.
     tcp.enableKeepalive = true
     tcp.keepaliveIdle = 5
     tcp.keepaliveInterval = 3
