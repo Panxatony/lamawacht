@@ -20,17 +20,20 @@ struct SettingsView: View {
         @Bindable var store = store
         Form {
             SwiftUI.Section("Server") {
+                currentServer
                 HStack {
                     TextField("Address", text: $address, prompt: Text(OllamaHost.defaultAddress)).onSubmit(applyAddress)
-                    Button("Apply", action: applyAddress)
+                    // Only while there is something to apply; the full address needs the space.
+                    if address != store.host.url.absoluteString { Button("Apply", action: applyAddress) }
                 }
                 search
                 if isAddressInvalid {
                     ErrorLabel("Enter an address such as \("http://192.0.2.10:11434")").font(.caption)
                 }
-                Text(store.isLocal ? "Local server: everything is available."
-                                   : "Remote server: without a sharing code, only data from the Ollama API.")
-                    .font(.caption).foregroundStyle(.secondary)
+                if !store.hasDetails {
+                    Text("Remote server: without a sharing code, only data from the Ollama API.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
             }
             if store.isLocal { ownShare } else { remoteShare }
             SwiftUI.Section("General") {
@@ -73,6 +76,28 @@ struct SettingsView: View {
         return String(localized: "Version \(version) (\(build))")
     }()
 
+    private var currentServer: some View {
+        HStack(spacing: 10) {
+            Image(systemName: store.isReachable ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .foregroundStyle(store.isReachable ? .green : .orange)
+                .imageScale(.large)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(store.isLocal ? String(localized: "This Mac") : store.host.url.host() ?? store.host.host)
+                    .fontWeight(.medium).lineLimit(1).truncationMode(.middle)
+                Text(connectionStatus).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var connectionStatus: String {
+        guard store.isReachable else { return String(localized: "Ollama is not reachable") }
+        if store.isLocal { return String(localized: "Connected to Ollama") }
+        return store.remoteLink == .connected ? String(localized: "Connected to Ollama and sharing")
+                                              : String(localized: "Connected to Ollama, without sharing")
+    }
+
     private func applyAddress() {
         isAddressInvalid = !store.setHost(address)
         guard !isAddressInvalid else { return }
@@ -98,7 +123,11 @@ struct SettingsView: View {
                     Text(server.address).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Select") { select(server) }
+                if OllamaHost(server.address) == store.host {
+                    Label("Selected", systemImage: "checkmark").foregroundStyle(.secondary)
+                } else {
+                    Button("Select") { select(server) }
+                }
             }
         }
         if let searchMessage { Text(searchMessage).font(.caption).foregroundStyle(.secondary) }
@@ -171,7 +200,7 @@ struct SettingsView: View {
             HStack {
                 TextField("Code", text: $remoteCode, prompt: Text(verbatim: "XXXX-XXXX-XXXX-XXXX-XXXX")).onSubmit(applyCode)
                     .focused($isCodeFocused)
-                Button("Apply", action: applyCode)
+                if remoteCode != store.remoteCode?.formatted ?? "" { Button("Apply", action: applyCode) }
             }
             if isCodeInvalid {
                 ErrorLabel("The code has 20 characters. Copy it from Lamawacht on the Ollama Mac.").font(.caption)

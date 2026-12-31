@@ -322,6 +322,36 @@
         }
       }
     },
+    "Connected to Ollama": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Ollama verbunden"
+          }
+        }
+      }
+    },
+    "Connected to Ollama and sharing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Ollama und Freigabe verbunden"
+          }
+        }
+      }
+    },
+    "Connected to Ollama, without sharing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Ollama verbunden, ohne Freigabe"
+          }
+        }
+      }
+    },
     "Connecting to the share…": {
       "localizations": {
         "de": {
@@ -622,16 +652,6 @@
         }
       }
     },
-    "Local server: everything is available.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lokaler Server: alle Anzeigen verfügbar."
-          }
-        }
-      }
-    },
     "Memory": {
       "localizations": {
         "de": {
@@ -832,6 +852,16 @@
         }
       }
     },
+    "Ollama is not reachable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ollama ist nicht erreichbar"
+          }
+        }
+      }
+    },
     "Ollama log": {
       "localizations": {
         "de": {
@@ -1018,6 +1048,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auswählen"
+          }
+        }
+      }
+    },
+    "Selected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewählt"
           }
         }
       }
