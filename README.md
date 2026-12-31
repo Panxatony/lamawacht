@@ -106,3 +106,7 @@ Additionally against a real server, read-only:
 ```bash
 OLLAMA_TEST_HOST=http://127.0.0.1:11434 swift test
 ```
+
+## License
+
+[MIT](LICENSE)
